@@ -4,13 +4,17 @@ import requests
 import hashlib
 
 from document_loader import extract_pdf_text
+
 from database import (
     create_session,
     get_messages,
     save_message,
     list_sessions,
-    delete_session
+    delete_session,
+    save_agent_message,
+    get_agent_messages
 )
+
 from llm_service import stream_llm_response, MODEL_NAME
 
 from chunking import chunk_pages
@@ -77,15 +81,17 @@ if "messages" not in st.session_state:
 if "indexed_documents" not in st.session_state:
     st.session_state.indexed_documents = {}
 
-# Separate conversation memory for LangGraph agent.
+# Restore persistent LangGraph memory from PostgreSQL.
 if "agent_histories" not in st.session_state:
     st.session_state.agent_histories = {}
 
-# Initialize memory for the currently selected conversation.
-if st.session_state.session_id not in st.session_state.agent_histories:
-    st.session_state.agent_histories[
-        st.session_state.session_id
-    ] = []
+current_session_id = st.session_state.session_id
+
+if current_session_id not in st.session_state.agent_histories:
+
+    st.session_state.agent_histories[current_session_id] = (
+        get_agent_messages(current_session_id)
+    )
 
 # --------------------------------------------------
 # SIDEBAR - CONVERSATION MANAGEMENT
@@ -101,6 +107,10 @@ with st.sidebar:
     ):
         st.session_state.session_id = create_session()
         st.session_state.messages = []
+
+        st.session_state.agent_histories[
+        st.session_state.session_id
+        ] = []
         st.rerun()
 
     st.caption("Saved conversations")
@@ -121,15 +131,34 @@ with st.sidebar:
         ):
             st.session_state.session_id = sid
             st.session_state.messages = get_messages(sid)
+
+            # Restore agent memory for the selected conversation.
+            st.session_state.agent_histories[sid] = (
+            get_agent_messages(sid)
+            )
             st.rerun()
 
     if st.button(
         "Delete current conversation",
         use_container_width=True
     ):
-        delete_session(st.session_state.session_id)
+        old_session_id = st.session_state.session_id
+
+        delete_session(old_session_id)
+
+        # Remove deleted conversation from Streamlit memory.
+        st.session_state.agent_histories.pop(
+        old_session_id,
+        None
+        )
+
         st.session_state.session_id = create_session()
         st.session_state.messages = []
+
+        st.session_state.agent_histories[
+        st.session_state.session_id
+        ] = []
+
         st.rerun()
 
 
@@ -236,19 +265,30 @@ if prompt:
                         ]
                     )
 
-                    # Execute the LangGraph workflow.
                     agent_result = run_fintech_agent(
-                        prompt,
-                        conversation_history
+                                    prompt,
+                                    conversation_history
                     )
 
-                    # Extract the final response.
                     answer = agent_result["answer"]
 
-                    # Update memory for this conversation.
+                    # Update in-memory agent history.
                     st.session_state.agent_histories[
-                        current_session_id
+                    current_session_id
                     ] = agent_result["history"]
+
+                    # Persist only the new user and assistant messages.
+                    save_agent_message(
+                    current_session_id,
+                        "user",
+                        prompt
+                    )
+
+                    save_agent_message(
+                    current_session_id,
+                    "assistant",
+                    answer
+                    )
 
             else:
 

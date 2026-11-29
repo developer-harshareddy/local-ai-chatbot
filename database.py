@@ -66,3 +66,50 @@ def delete_session(session_id):
             "DELETE FROM chat_sessions WHERE id = %s",
             (session_id,)
         )
+
+
+def save_agent_message(session_id, role, content):
+    """Persist one LangGraph agent conversation message."""
+
+    if role not in ("user", "assistant"):
+        raise ValueError(
+            "Only user and assistant messages can be saved."
+        )
+
+    if not isinstance(content, str) or not content.strip():
+        raise ValueError(
+            "Message content must be a non-empty string."
+        )
+
+    with get_connection() as conn:
+        conn.execute(
+            """
+            INSERT INTO agent_chat_messages
+                (session_id, role, content)
+            VALUES (%s, %s, %s)
+            """,
+            (session_id, role, content)
+        )
+
+
+def get_agent_messages(session_id):
+    """Retrieve LangGraph agent history in chronological order."""
+
+    with get_connection() as conn:
+        rows = conn.execute(
+            """
+            SELECT role, content
+            FROM agent_chat_messages
+            WHERE session_id = %s
+            ORDER BY id ASC
+            """,
+            (session_id,)
+        ).fetchall()
+
+    return [
+        {
+            "role": row["role"],
+            "content": row["content"]
+        }
+        for row in rows
+    ]
