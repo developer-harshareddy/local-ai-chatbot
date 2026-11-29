@@ -16,8 +16,10 @@ from llm_service import stream_llm_response, MODEL_NAME
 from chunking import chunk_pages
 from embeddings import EmbeddingService
 from vector_store import VectorStore
+
 from rag_service import RAGService
 from tool_service import chat_with_tools
+from agent.agent_runner import run_fintech_agent
 
 # --------------------------------------------------
 # SYSTEM CONFIGURATION
@@ -75,6 +77,15 @@ if "messages" not in st.session_state:
 if "indexed_documents" not in st.session_state:
     st.session_state.indexed_documents = {}
 
+# Separate conversation memory for LangGraph agent.
+if "agent_histories" not in st.session_state:
+    st.session_state.agent_histories = {}
+
+# Initialize memory for the currently selected conversation.
+if st.session_state.session_id not in st.session_state.agent_histories:
+    st.session_state.agent_histories[
+        st.session_state.session_id
+    ] = []
 
 # --------------------------------------------------
 # SIDEBAR - CONVERSATION MANAGEMENT
@@ -141,7 +152,8 @@ chat_mode = st.selectbox(
     options=[
         "Normal Chat",
         "Document RAG",
-        "FinTech AI Tools"
+        "FinTech AI Tools",
+        "Agentic FinTech Assistant"
     ],
     index=0
 )
@@ -211,6 +223,33 @@ if prompt:
 
                     answer = chat_with_tools(prompt)
 
+            elif chat_mode == "Agentic FinTech Assistant":
+
+                with st.spinner("LangGraph agent is processing your request..."):
+
+                    # Get memory for the current conversation.
+                    current_session_id = st.session_state.session_id
+
+                    conversation_history = (
+                        st.session_state.agent_histories[
+                            current_session_id
+                        ]
+                    )
+
+                    # Execute the LangGraph workflow.
+                    agent_result = run_fintech_agent(
+                        prompt,
+                        conversation_history
+                    )
+
+                    # Extract the final response.
+                    answer = agent_result["answer"]
+
+                    # Update memory for this conversation.
+                    st.session_state.agent_histories[
+                        current_session_id
+                    ] = agent_result["history"]
+
             else:
 
                 # Existing normal chatbot behavior.
@@ -223,8 +262,11 @@ if prompt:
             # STEP 2: GENERATE RESPONSE
             # --------------------------------------
 
-            if chat_mode != "FinTech AI Tools" and not answer:
-
+            
+            if chat_mode not in (
+                "FinTech AI Tools",
+                "Agentic FinTech Assistant"
+            ) and not answer:
                 answer_parts = []
 
                 for piece in stream_llm_response(llm_messages):

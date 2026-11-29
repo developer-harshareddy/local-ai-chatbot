@@ -1,4 +1,5 @@
 
+import inspect
 
 """
 Mock FinTech tools for the Local AI Chatbot.
@@ -153,12 +154,54 @@ AVAILABLE_TOOLS = {
 
 def execute_tool(tool_name, arguments):
 
+    # 1. Validate tool name
+    if not isinstance(tool_name, str):
+        raise ValueError("Tool name must be a string.")
+
     if tool_name not in AVAILABLE_TOOLS:
         raise ValueError(f"Tool '{tool_name}' is not allowed.")
 
+    # 2. Validate arguments container
     if not isinstance(arguments, dict):
         raise ValueError("Tool arguments must be a dictionary.")
 
+    # 3. Get the registered Python function
     tool_function = AVAILABLE_TOOLS[tool_name]
 
+    # 4. Inspect the function parameters
+    function_parameters = inspect.signature(
+        tool_function
+    ).parameters
+
+    allowed_arguments = set(function_parameters.keys())
+
+    required_arguments = {
+        name
+        for name, parameter in function_parameters.items()
+        if parameter.default is inspect.Parameter.empty
+    }
+
+    provided_arguments = set(arguments.keys())
+
+    # 5. Reject unexpected arguments
+    unexpected_arguments = (
+        provided_arguments - allowed_arguments
+    )
+
+    if unexpected_arguments:
+        raise ValueError(
+            f"Unexpected arguments: {sorted(unexpected_arguments)}"
+        )
+
+    # 6. Check required arguments
+    missing_arguments = (
+        required_arguments - provided_arguments
+    )
+
+    if missing_arguments:
+        raise ValueError(
+            f"Missing required arguments: {sorted(missing_arguments)}"
+        )
+
+    # 7. Execute the validated function
     return tool_function(**arguments)

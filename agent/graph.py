@@ -9,10 +9,7 @@ from agent.fintech_agent import (
     tool_node
 )
 
-
-# Maximum number of tool calls before stopping
-MAX_TOOL_CALLS = 5
-
+from agent.agent_limits import MAX_TOOL_CALLS
 
 # --------------------------------------------------
 # CONDITIONAL ROUTING
@@ -20,19 +17,20 @@ MAX_TOOL_CALLS = 5
 
 def route_after_agent(state: AgentState):
 
+    # Stop immediately if the agent encountered an error.
+    if state.get("workflow_status") == "error":
+        return "end"
+
     last_message = state["messages"][-1]
 
     tool_calls = last_message.get("tool_calls", [])
 
-    # No tool request: finish the workflow.
     if not tool_calls:
         return "end"
 
-    # Stop repeated tool execution.
     if state.get("tool_calls_count", 0) >= MAX_TOOL_CALLS:
         return "limit"
 
-    # Tool request found: execute the tool.
     return "tools"
 
 
