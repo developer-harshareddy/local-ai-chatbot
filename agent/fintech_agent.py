@@ -365,7 +365,172 @@ def agent_node(state):
 
 
 
+
 def tool_node(state):
+
+    print("\n========== TOOL EXECUTION NODE ==========")
+
+    messages = state["messages"]
+    last_message = messages[-1]
+
+    tool_calls = last_message.get("tool_calls", [])
+
+    tool_messages = []
+    execution_records = []
+    last_tool_result = None
+
+    current_count = state.get("tool_calls_count", 0)
+
+    remaining_calls = max(
+        0,
+        MAX_TOOL_CALLS - current_count
+    )
+
+    print(f"Tool calls already attempted: {current_count}")
+    print(f"Remaining allowed tool calls: {remaining_calls}")
+
+    for index, tool_call in enumerate(tool_calls):
+
+        function_data = tool_call.get("function", {})
+
+        tool_name = function_data.get("name")
+        arguments = function_data.get("arguments", {})
+
+        print(f"\nTool request: {index + 1}")
+        print(f"Tool name: {tool_name}")
+        print(f"Arguments: {arguments}")
+
+        result = {}
+        execution_status = "failed"
+
+        try:
+
+            if index >= remaining_calls:
+
+                result = {
+                    "error": (
+                        "Maximum tool-call limit reached. "
+                        "This tool request was not executed."
+                    ),
+                    "execution_blocked": True
+                }
+
+                execution_status = "blocked"
+
+                print("Tool execution blocked: maximum limit reached.")
+
+            elif not isinstance(arguments, dict):
+
+                result = {
+                    "error": "Tool arguments must be a dictionary.",
+                    "execution_blocked": True
+                }
+
+                execution_status = "blocked"
+
+                print("Tool execution blocked: invalid arguments.")
+
+            else:
+
+                missing_id_message = get_missing_id_message(
+                    tool_name,
+                    messages
+                )
+
+                if missing_id_message:
+
+                    result = {
+                        "error": missing_id_message,
+                        "execution_blocked": True
+                    }
+
+                    execution_status = "blocked"
+
+                    print("Tool execution blocked: required ID missing.")
+
+                else:
+
+                    validation_error = validate_tool_arguments(
+                        tool_name,
+                        arguments,
+                        messages
+                    )
+
+                    if validation_error:
+
+                        result = {
+                            "error": validation_error,
+                            "execution_blocked": True
+                        }
+
+                        execution_status = "blocked"
+
+                        print("Tool execution blocked: ID validation failed.")
+
+                    else:
+
+                        result = execute_tool(
+                            tool_name,
+                            arguments
+                        )
+
+                        if (
+                            isinstance(result, dict)
+                            and result.get("error")
+                        ):
+
+                            execution_status = "failed"
+
+                            print("Tool execution returned an error.")
+
+                        else:
+
+                            execution_status = "success"
+
+                            print("Tool execution completed successfully.")
+
+        except Exception as exc:
+
+            result = {
+                "error": str(exc)
+            }
+
+            execution_status = "failed"
+
+            print(f"Tool execution failed: {exc}")
+
+        # Save the most recent tool result.
+        last_tool_result = result
+
+        # Record every tool execution attempt.
+        execution_records.append({
+            "tool_name": tool_name,
+            "arguments": arguments,
+            "status": execution_status,
+            "result": result
+        })
+
+        # Send the result back to the LLM.
+        tool_messages.append({
+            "role": "tool",
+            "tool_name": tool_name,
+            "content": json.dumps(result)
+        })
+
+    return {
+        "messages": tool_messages,
+
+        "tool_calls_count": (
+            current_count + len(tool_calls)
+        ),
+
+        "last_tool_result": last_tool_result,
+
+        "tool_execution_results": execution_records,
+
+        "workflow_status": "tool_executed"
+    }
+
 
     print("\n========== TOOL EXECUTION NODE ==========")
 

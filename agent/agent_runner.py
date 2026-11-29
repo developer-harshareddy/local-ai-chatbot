@@ -17,10 +17,11 @@ def run_fintech_agent(question, conversation_history=None):
     ]
 
     initial_state = {
-        "messages": input_messages,
-        "tool_calls_count": 0,
-        "last_tool_result": None,
-        "workflow_status": "started"
+    "messages": input_messages,
+    "tool_calls_count": 0,
+    "last_tool_result": None,
+    "tool_execution_results": [],
+    "workflow_status": "started"
     }
 
     # Execute the LangGraph workflow.
@@ -53,10 +54,21 @@ def run_fintech_agent(question, conversation_history=None):
         }
     ]
 
+    
     return {
-        "answer": final_answer,
-        "history": updated_history,
-        "tool_calls_count": result["tool_calls_count"],
-        "last_tool_result": result["last_tool_result"],
-        "workflow_status": result["workflow_status"]
-    }
+    "answer": final_answer,
+
+    "history": updated_history,
+
+    "tool_calls_count": result["tool_calls_count"],
+
+    "last_tool_result": result["last_tool_result"],
+
+    "tool_execution_results": result.get(
+        "tool_execution_results",
+        []
+    ),
+
+    "workflow_status": result["workflow_status"]
+}
+
