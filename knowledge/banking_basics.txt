@@ -1,0 +1,75 @@
+﻿BANKING BASICS
+
+TOPIC: SAVINGS ACCOUNT
+
+A savings account is a bank deposit account designed for individuals to
+deposit money, keep their funds, and withdraw money when needed.
+
+A savings account generally earns interest on eligible balances.
+The applicable interest rate and calculation method depend on the bank
+and the account's terms.
+
+Common features include:
+- Deposits and withdrawals.
+- Balance enquiries.
+- Bank transfers.
+- Debit card access, depending on the account.
+- Interest payments, subject to the bank's terms.
+
+A normal savings account is not the same as a fixed deposit.
+Money in a savings account is generally accessible, subject to applicable
+banking rules and account restrictions.
+
+TOPIC: CURRENT ACCOUNT
+
+A current account is generally designed for businesses, organizations,
+and customers who need frequent banking transactions.
+
+Common features include:
+- Frequent deposits and withdrawals.
+- Business payment processing.
+- Cheque and electronic payment facilities.
+- Account services based on the bank's terms.
+
+Current accounts generally do not work like interest-bearing savings
+accounts. Specific interest arrangements depend on the bank and product.
+
+TOPIC: FIXED DEPOSIT
+
+A fixed deposit is a deposit placed with a bank for an agreed period.
+
+The customer agrees to keep the money deposited for the selected tenure.
+The bank pays interest according to the agreed rate and deposit terms.
+
+Important characteristics:
+- A fixed tenure is selected when opening the deposit.
+- Interest depends on the agreed rate and applicable terms.
+- Premature withdrawal may be subject to restrictions or penalties.
+- Maturity proceeds are payable according to the deposit terms.
+
+A fixed deposit is different from an ordinary savings account because
+the money is placed for an agreed tenure.
+
+TOPIC: SAVINGS ACCOUNT VS FIXED DEPOSIT
+
+A savings account is generally intended for accessible funds and
+regular banking activity.
+
+A fixed deposit is generally intended for keeping money deposited
+for an agreed period to earn interest.
+
+The applicable interest rates, withdrawal conditions, and other
+features depend on the bank and the selected product.
+
+TOPIC: DEBIT CARD VS CREDIT CARD
+
+A debit card generally allows a customer to make payments using funds
+available in a linked bank account.
+
+A credit card generally allows a customer to make purchases using a
+credit facility provided by the card issuer.
+
+Credit card usage creates an obligation to repay the outstanding amount
+according to the card's billing cycle and repayment terms.
+
+These two card types are different in how payments are funded.

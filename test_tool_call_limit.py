@@ -8,6 +8,13 @@ print("\n========== TOOL CALL LIMIT TEST ==========")
 state = {
     "messages": [
         {
+            "role": "user",
+            "content": (
+                "Check transaction TXN1002 "
+                "and get account details for ACC1001."
+            )
+        },
+        {
             "role": "assistant",
             "content": "",
             "tool_calls": [
@@ -33,6 +40,7 @@ state = {
 
     "tool_calls_count": MAX_TOOL_CALLS - 1,
     "last_tool_result": None,
+    "tool_execution_results": [],
     "workflow_status": "processing"
 }
 
