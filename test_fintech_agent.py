@@ -59,7 +59,7 @@ def test_agent_answers_banking_education_without_financial_tool():
     }
 
     with patch(
-        "agent.fintech_agent.requests.post"
+        "ollama_client.requests.post"
     ) as mock_ollama:
 
         mock_ollama.return_value.json.return_value = mock_response

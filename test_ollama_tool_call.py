@@ -4,6 +4,7 @@ from unittest.mock import patch, Mock
 from llm_service import OLLAMA_URL, MODEL_NAME
 from tool_definitions import TOOLS
 import requests
+from llm_service import OLLAMA_URL, MODEL_NAME
 
 
 def create_mock_ollama_response():

@@ -1,25 +1,37 @@
-import requests
 import json
 
-OLLAMA_URL = "http://localhost:11434/api/chat"
+from ollama_client import OLLAMA_URL, post_ollama
+
+
 MODEL_NAME = "qwen2.5:1.5b"
 
+
 def stream_llm_response(messages):
+    """
+    Stream responses from the local Ollama model.
+    """
+
     payload = {
         "model": MODEL_NAME,
         "messages": messages,
         "stream": True
     }
-    with requests.post(
-        OLLAMA_URL, json=payload, stream=True, timeout=(10, 300)
-    ) as response:
-        response.raise_for_status()
+
+    with post_ollama(payload, stream=True) as response:
+
         for line in response.iter_lines():
+
             if not line:
                 continue
+
             chunk = json.loads(line.decode("utf-8"))
-            content = chunk.get("message", {}).get("content", "")
+
+            content = chunk.get(
+                "message", {}
+            ).get("content", "")
+
             if content:
                 yield content
+
             if chunk.get("done"):
                 break

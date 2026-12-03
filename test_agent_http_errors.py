@@ -27,7 +27,7 @@ def test_ollama_http_error():
     )
 
     with patch(
-        "agent.fintech_agent.requests.post",
+       "ollama_client.requests.post",
         return_value=mock_response
     ):
         result = agent_node(state)

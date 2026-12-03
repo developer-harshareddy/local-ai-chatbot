@@ -1,7 +1,7 @@
 
 
 import json
-import requests
+from requests.exceptions import ConnectionError, Timeout, RequestException
 import re
 
 from llm_service import MODEL_NAME
@@ -19,9 +19,10 @@ from financial_data_validator import (
 
 from functools import lru_cache
 from rag_service import RAGService
+from ollama_client import post_ollama
 
 
-OLLAMA_CHAT_URL = "http://localhost:11434/api/chat"
+# OLLAMA_CHAT_URL = "http://localhost:11434/api/chat"
 
 
 SYSTEM_PROMPT = """
@@ -721,13 +722,7 @@ def agent_node(state):
 
     try:
 
-        response = requests.post(
-            OLLAMA_CHAT_URL,
-            json=payload,
-            timeout=(10, 300)
-        )
-
-        response.raise_for_status()
+        response = post_ollama(payload)
 
         response_data = response.json()
 

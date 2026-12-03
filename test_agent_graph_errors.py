@@ -22,7 +22,7 @@ def test_graph_stops_after_ollama_connection_failure():
     }
 
     with patch(
-        "agent.fintech_agent.requests.post",
+        "ollama_client.requests.post",
         side_effect=ConnectionError()
     ):
         result = fintech_agent.invoke(initial_state)

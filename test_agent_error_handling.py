@@ -24,7 +24,7 @@ def make_state():
 
 def test_ollama_connection_failure():
     with patch(
-        "agent.fintech_agent.requests.post",
+        "ollama_client.requests.post",
         side_effect=ConnectionError()
     ):
         result = agent_node(make_state())
@@ -37,7 +37,7 @@ def test_ollama_connection_failure():
 
 def test_ollama_timeout():
     with patch(
-        "agent.fintech_agent.requests.post",
+        "ollama_client.requests.post",
         side_effect=Timeout()
     ):
         result = agent_node(make_state())
@@ -50,7 +50,7 @@ def test_ollama_timeout():
 
 def test_invalid_ollama_response():
     with patch(
-        "agent.fintech_agent.requests.post"
+        "ollama_client.requests.post"
     ) as mock_post:
         mock_post.return_value.raise_for_status.return_value = None
         mock_post.return_value.json.return_value = {}
