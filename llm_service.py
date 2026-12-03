@@ -1,9 +1,11 @@
+
 import json
 
+from config import settings
 from ollama_client import OLLAMA_URL, post_ollama
 
 
-MODEL_NAME = "qwen2.5:1.5b"
+MODEL_NAME = settings.model_name
 
 
 def stream_llm_response(messages):

@@ -1,21 +1,23 @@
 
-
 import logging
 import time
 
 import requests
 from requests.exceptions import ConnectionError
 
+from config import settings
+
 
 logger = logging.getLogger(__name__)
 
-OLLAMA_URL = "http://localhost:11434/api/chat"
 
-CONNECT_TIMEOUT = 10
-READ_TIMEOUT = 300
+OLLAMA_URL = settings.ollama_url
 
-MAX_RETRIES = 2
-RETRY_DELAY_SECONDS = 2
+CONNECT_TIMEOUT = settings.connect_timeout
+READ_TIMEOUT = settings.read_timeout
+
+MAX_RETRIES = settings.max_retries
+RETRY_DELAY_SECONDS = settings.retry_delay_seconds
 
 RETRYABLE_STATUS_CODES = {502, 503, 504}
 
