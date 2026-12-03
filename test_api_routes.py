@@ -8,7 +8,8 @@ from fastapi.testclient import TestClient
 from api.main import app
 from api.exceptions import SessionNotFoundError
 from api.routes import chat as chat_route
-
+from config import Settings
+from api.main import create_app
 
 client = TestClient(app)
 
@@ -87,3 +88,123 @@ def test_invalid_session_id_returns_422():
     )
 
     assert response.status_code == 422
+
+
+def test_development_api_documentation_routes_are_enabled(monkeypatch):
+
+    monkeypatch.setenv("APP_ENV", "development")
+
+    app_settings = Settings()
+    test_app = create_app(app_settings)
+
+    with TestClient(test_app) as test_client:
+
+        assert test_client.get("/docs").status_code == 200
+        assert test_client.get("/redoc").status_code == 200
+        assert test_client.get("/openapi.json").status_code == 200
+
+
+def test_production_api_documentation_routes_are_disabled(monkeypatch):
+
+    monkeypatch.setenv("APP_ENV", "production")
+
+    app_settings = Settings()
+    test_app = create_app(app_settings)
+
+    with TestClient(test_app) as test_client:
+
+        assert test_app.debug is False
+
+        assert test_client.get("/docs").status_code == 404
+        assert test_client.get("/redoc").status_code == 404
+        assert test_client.get("/openapi.json").status_code == 404
+
+
+def test_user_message_is_not_written_to_api_logs(monkeypatch, caplog):
+    sensitive_message = "CONFIDENTIAL_USER_MESSAGE_123"
+
+    def mock_process_chat(message, session_id):
+        return {
+            "session_id": uuid4(),
+            "answer": "Your account is active.",
+            "workflow_status": "completed",
+            "tool_calls_count": 0
+        }
+
+    monkeypatch.setattr(
+        chat_route,
+        "process_chat",
+        mock_process_chat
+    )
+
+    with caplog.at_level("DEBUG"):
+        response = client.post(
+            "/api/v1/chat",
+            json={"message": sensitive_message}
+        )
+
+    assert response.status_code == 200
+    assert sensitive_message not in caplog.text
+
+
+def test_exception_details_are_not_written_to_api_logs(
+    monkeypatch,
+    caplog
+):
+    sensitive_error = "CONFIDENTIAL_DATABASE_PASSWORD_123"
+
+    def mock_process_chat(message, session_id):
+        raise ValueError(sensitive_error)
+
+    monkeypatch.setattr(
+        chat_route,
+        "process_chat",
+        mock_process_chat
+    )
+
+    with caplog.at_level("DEBUG"):
+        response = client.post(
+            "/api/v1/chat",
+            json={"message": "Hello"}
+        )
+
+    assert response.status_code == 500
+
+    assert (
+        response.json()["detail"]
+        == "Unable to process the chat request."
+    )
+
+    assert sensitive_error not in caplog.text
+
+
+def test_successful_api_logs_do_not_include_session_id(
+    monkeypatch,
+    caplog
+):
+    generated_session_id = uuid4()
+
+    def mock_process_chat(message, session_id):
+        return {
+            "session_id": generated_session_id,
+            "answer": "Your account is active.",
+            "workflow_status": "completed",
+            "tool_calls_count": 0
+        }
+
+    monkeypatch.setattr(
+        chat_route,
+        "process_chat",
+        mock_process_chat
+    )
+
+    with caplog.at_level("INFO"):
+        response = client.post(
+            "/api/v1/chat",
+            json={"message": "Hello"}
+        )
+
+    assert response.status_code == 200
+    assert str(generated_session_id) not in caplog.text
+    assert "workflow_status=completed" in caplog.text
+    assert "tool_calls_count=0" in caplog.text

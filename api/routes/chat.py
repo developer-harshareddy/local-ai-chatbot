@@ -36,10 +36,8 @@ def chat(request: ChatRequest):
 
         logger.info(
             "Chat request completed | "
-            "session_id=%s | "
             "workflow_status=%s | "
             "tool_calls_count=%s",
-            result["session_id"],
             result["workflow_status"],
             result["tool_calls_count"]
         )
@@ -57,10 +55,12 @@ def chat(request: ChatRequest):
             detail=str(error)
         )
 
-    except Exception:
+    except Exception as error:
 
-        logger.exception(
-            "Unexpected error while processing chat request"
+        logger.error(
+            "Unexpected error while processing chat request | "
+            "error_type=%s",
+            type(error).__name__
         )
 
         raise HTTPException(

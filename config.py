@@ -1,5 +1,4 @@
 
-
 import os
 
 from dotenv import load_dotenv
@@ -14,6 +13,20 @@ class Settings:
 
     def __init__(self):
 
+        # Application environment.
+        self.app_env = os.getenv(
+            "APP_ENV",
+            "development"
+        ).strip().lower()
+
+        # Environment-dependent settings.
+        self.debug = self.app_env == "development"
+
+        self.api_docs_enabled = (
+            self.app_env != "production"
+        )
+
+        # Ollama configuration.
         self.ollama_url = os.getenv(
             "OLLAMA_URL",
             "http://localhost:11434/api/chat"
@@ -44,6 +57,14 @@ class Settings:
 
     def validate(self):
         """Validate application configuration."""
+
+        if self.app_env not in (
+            "development",
+            "production"
+        ):
+            raise ValueError(
+                "APP_ENV must be development or production."
+            )
 
         if not self.ollama_url.startswith(
             ("http://", "https://")

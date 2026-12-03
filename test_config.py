@@ -1,8 +1,11 @@
 
 
+import logging
+
 import pytest
 
 from config import Settings
+from api.logging_config import configure_logging
 
 
 def test_default_configuration(monkeypatch):
@@ -120,3 +123,83 @@ def test_non_numeric_configuration_is_rejected(
 
     with pytest.raises(ValueError):
         Settings()
+
+
+def test_default_environment_is_development(monkeypatch):
+
+    monkeypatch.delenv("APP_ENV", raising=False)
+
+    settings = Settings()
+
+    assert settings.app_env == "development"
+    assert settings.debug is True
+    assert settings.api_docs_enabled is True
+
+
+def test_production_environment_disables_debug_and_docs(monkeypatch):
+
+    monkeypatch.setenv("APP_ENV", "production")
+
+    settings = Settings()
+
+    assert settings.app_env == "production"
+    assert settings.debug is False
+    assert settings.api_docs_enabled is False
+
+
+def test_development_environment_enables_debug_and_docs(monkeypatch):
+
+    monkeypatch.setenv("APP_ENV", "development")
+
+    settings = Settings()
+
+    assert settings.app_env == "development"
+    assert settings.debug is True
+    assert settings.api_docs_enabled is True
+
+
+def test_invalid_application_environment_is_rejected(monkeypatch):
+
+    monkeypatch.setenv("APP_ENV", "testing")
+
+    with pytest.raises(
+        ValueError,
+        match="APP_ENV must be development or production"
+    ):
+        Settings()
+
+
+def test_configure_logging_uses_debug_level_in_development(
+    monkeypatch
+):
+    monkeypatch.setenv("APP_ENV", "development")
+
+    root_logger = logging.getLogger()
+
+    # Restore the original root logger level after this test.
+    monkeypatch.setattr(root_logger, "level", root_logger.level)
+
+    settings = Settings()
+
+    configure_logging(settings)
+
+    assert root_logger.level == logging.DEBUG
+    assert root_logger.getEffectiveLevel() == logging.DEBUG
+
+
+def test_configure_logging_uses_info_level_in_production(
+    monkeypatch
+):
+    monkeypatch.setenv("APP_ENV", "production")
+
+    root_logger = logging.getLogger()
+
+    # Restore the original root logger level after this test.
+    monkeypatch.setattr(root_logger, "level", root_logger.level)
+
+    settings = Settings()
+
+    configure_logging(settings)
+
+    assert root_logger.level == logging.INFO
+    assert root_logger.getEffectiveLevel() == logging.INFO

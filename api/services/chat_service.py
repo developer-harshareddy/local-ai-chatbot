@@ -23,96 +23,74 @@ def process_chat(message: str, session_id: UUID | None = None):
 
     start_time = time.perf_counter()
 
-    try:
+    # Create a new session when no session ID is supplied.
+    if session_id is None:
 
-        # Create a new session when no session ID is supplied.
-        if session_id is None:
+        session_id = UUID(create_session())
 
-            session_id = UUID(create_session())
+        logger.info("New conversation session created")
 
-            logger.info(
-                "New conversation session created | session_id=%s",
-                session_id
+    else:
+
+        # Verify that the requested session exists.
+        from database import get_connection
+
+        with get_connection() as conn:
+
+            session = conn.execute(
+                """
+                SELECT id
+                FROM chat_sessions
+                WHERE id = %s
+                """,
+                (session_id,)
+            ).fetchone()
+
+        if session is None:
+            raise SessionNotFoundError(
+                "Conversation session was not found."
             )
 
-        else:
+        logger.info("Existing conversation session validated")
 
-            # Verify that the requested session exists.
-            from database import get_connection
+    # Load previous conversation history.
+    conversation_history = get_agent_messages(session_id)
 
-            with get_connection() as conn:
+    logger.info(
+    "Conversation history loaded | message_count=%s",
+    len(conversation_history)
+    )
 
-                session = conn.execute(
-                    """
-                    SELECT id
-                    FROM chat_sessions
-                    WHERE id = %s
-                    """,
-                    (session_id,)
-                ).fetchone()
+    # Execute LangGraph workflow.
+    result = run_fintech_agent(
+        question=message,
+        conversation_history=conversation_history
+    )
 
-            if session is None:
-                raise SessionNotFoundError(
-                    "Conversation session was not found."
-                )
+    # Persist user and assistant messages.
+    save_agent_message(session_id, "user", message)
 
-            logger.info(
-                "Existing conversation session validated | session_id=%s",
-                session_id
-            )
+    save_agent_message(
+        session_id,
+        "assistant",
+        result["answer"]
+    )
 
-        # Load previous conversation history.
-        conversation_history = get_agent_messages(session_id)
+    elapsed_time = time.perf_counter() - start_time
 
-        logger.info(
-            "Conversation history loaded | "
-            "session_id=%s | message_count=%s",
-            session_id,
-            len(conversation_history)
-        )
+    logger.info(
+        "FinTech workflow completed | "
+        "workflow_status=%s | "
+        "tool_calls_count=%s | "
+        "duration_seconds=%.3f",
+        result["workflow_status"],
+        result["tool_calls_count"],
+        elapsed_time
+    )
 
-        # Execute LangGraph workflow.
-        result = run_fintech_agent(
-            question=message,
-            conversation_history=conversation_history
-        )
-
-        # Persist user and assistant messages.
-        save_agent_message(session_id, "user", message)
-
-        save_agent_message(
-            session_id,
-            "assistant",
-            result["answer"]
-        )
-
-        elapsed_time = time.perf_counter() - start_time
-
-        logger.info(
-            "FinTech workflow completed | "
-            "session_id=%s | "
-            "workflow_status=%s | "
-            "tool_calls_count=%s | "
-            "duration_seconds=%.3f",
-            session_id,
-            result["workflow_status"],
-            result["tool_calls_count"],
-            elapsed_time
-        )
-
-        return {
-            "session_id": session_id,
-            "answer": result["answer"],
-            "workflow_status": result["workflow_status"],
-            "tool_calls_count": result["tool_calls_count"]
-        }
-
-    except Exception:
-
-        logger.exception(
-            "Chat service processing failed | session_id=%s",
-            session_id
-        )
-
-        raise
-
+    return {
+        "session_id": session_id,
+        "answer": result["answer"],
+        "workflow_status": result["workflow_status"],
+        "tool_calls_count": result["tool_calls_count"]
+    }

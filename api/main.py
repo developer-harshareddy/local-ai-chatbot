@@ -3,30 +3,67 @@ import logging
 
 from fastapi import FastAPI
 
+from config import Settings, settings
 from api.routes import health, chat
 from api.logging_config import configure_logging
 
 
 # Configure application-wide logging.
-configure_logging()
+configure_logging(settings)
 
 logger = logging.getLogger(__name__)
 
-logger.info("Starting LocalAI FinTech Assistant API")
+
+def create_app(app_settings: Settings) -> FastAPI:
+    """
+    Create a FastAPI application using the supplied settings.
+    """
+
+    application = FastAPI(
+        title="LocalAI FinTech Assistant API",
+        description=(
+            "REST API for the Agentic FinTech Assistant "
+            "powered by Python, LangGraph, RAG and Ollama."
+        ),
+        version="1.0.0",
+
+        debug=app_settings.debug,
+
+        docs_url=(
+            "/docs"
+            if app_settings.api_docs_enabled
+            else None
+        ),
+
+        redoc_url=(
+            "/redoc"
+            if app_settings.api_docs_enabled
+            else None
+        ),
+
+        openapi_url=(
+            "/openapi.json"
+            if app_settings.api_docs_enabled
+            else None
+        )
+    )
+
+    # Register API routers.
+    application.include_router(health.router)
+    application.include_router(chat.router)
+
+    logger.info(
+        "FastAPI application created | environment=%s",
+        app_settings.app_env
+    )
+
+    return application
 
 
-app = FastAPI(
-    title="LocalAI FinTech Assistant API",
-    description=(
-        "REST API for the Agentic FinTech Assistant "
-        "powered by Python, LangGraph, RAG and Ollama."
-    ),
-    version="1.0.0"
+# Create the default application instance.
+logger.info(
+    "Starting LocalAI FinTech Assistant API | environment=%s",
+    settings.app_env
 )
 
-
-# Register API routers.
-app.include_router(health.router)
-app.include_router(chat.router)
-
-logger.info("API routers registered successfully")
+app = create_app(settings)

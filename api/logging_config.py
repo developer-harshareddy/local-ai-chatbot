@@ -2,13 +2,19 @@
 import logging
 
 
-def configure_logging():
+def configure_logging(app_settings):
     """
-    Configure application-wide logging.
+    Configure application-wide logging based on environment.
     """
 
+    log_level = (
+        logging.DEBUG
+        if app_settings.debug
+        else logging.INFO
+    )
+
     logging.basicConfig(
-        level=logging.INFO,
+        level=log_level,
         format=(
             "%(asctime)s | "
             "%(levelname)s | "
@@ -17,3 +23,6 @@ def configure_logging():
         ),
         datefmt="%Y-%m-%d %H:%M:%S"
     )
+
+    # Update the root logger even if handlers already exist.
+    logging.getLogger().setLevel(log_level)

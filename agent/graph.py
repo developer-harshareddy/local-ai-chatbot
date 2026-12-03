@@ -1,4 +1,5 @@
 
+import logging
 
 from langgraph.graph import StateGraph, START, END
 
@@ -10,6 +11,8 @@ from agent.fintech_agent import (
 )
 
 from agent.agent_limits import MAX_TOOL_CALLS
+
+logger = logging.getLogger(__name__)
 
 # --------------------------------------------------
 # CONDITIONAL ROUTING
@@ -98,4 +101,4 @@ builder.add_edge("tool_limit", END)
 fintech_agent = builder.compile()
 
 
-print("FinTech LangGraph workflow compiled successfully.")
+logger.info("FinTech LangGraph workflow compiled successfully.")

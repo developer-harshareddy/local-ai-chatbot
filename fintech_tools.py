@@ -8,6 +8,12 @@ These functions use dummy data only.
 They do not connect to real banking systems.
 """
 
+class FinancialToolError(ValueError):
+    """
+    Raised when a financial tool encounters an expected
+    business-level error, such as an unknown account.
+    """
+    pass
 
 # --------------------------------------------------
 # MOCK ACCOUNT DATA
@@ -82,7 +88,7 @@ def get_account_summary(account_id):
     account = MOCK_ACCOUNTS.get(account_id)
 
     if not account:
-        raise ValueError(f"Account {account_id} was not found.")
+        raise FinancialToolError(f"Account {account_id} was not found.")
 
     return account.copy()
 
@@ -101,7 +107,7 @@ def get_transaction_status(transaction_id):
     transaction = MOCK_TRANSACTIONS.get(transaction_id)
 
     if not transaction:
-        raise ValueError(
+        raise FinancialToolError(
             f"Transaction {transaction_id} was not found."
         )
 
@@ -126,7 +132,9 @@ def get_recent_transactions(account_id, limit=5):
     account_id = account_id.strip().upper()
 
     if account_id not in MOCK_ACCOUNTS:
-        raise ValueError(f"Account {account_id} was not found.")
+        raise FinancialToolError(
+    f"Account {account_id} was not found."
+    )
 
     transactions = [
         transaction.copy()
