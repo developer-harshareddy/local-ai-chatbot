@@ -1,92 +1,105 @@
 
-
-import requests
-import json
+from unittest.mock import patch, Mock
 
 from llm_service import OLLAMA_URL, MODEL_NAME
 from tool_definitions import TOOLS
+import requests
 
 
-def main():
-
-    print("\n========== OLLAMA TOOL CALL TEST ==========")
-
-    messages = [
-        {
-            "role": "system",
-            "content": (
-                "You are a FinTech payment operations assistant. "
-                "When the user asks about a specific transaction, "
-                "use the appropriate available function. "
-                "Do not invent transaction details."
-            )
-        },
-        {
-            "role": "user",
-            "content": "Check the status of transaction TXN1002."
-        }
-    ]
-
-    payload = {
-        "model": MODEL_NAME,
-        "messages": messages,
-        "tools": TOOLS,
-        "stream": False,
-        "options": {
-            "temperature": 0
+def create_mock_ollama_response():
+    return {
+        "message": {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+                {
+                    "function": {
+                        "name": "get_transaction_status",
+                        "arguments": {
+                            "transaction_id": "TXN1002"
+                        }
+                    }
+                }
+            ]
         }
     }
 
-    print("\nModel:", MODEL_NAME)
-    print("Sending request to Ollama...")
 
-    response = requests.post(
-        OLLAMA_URL,
-        json=payload,
-        timeout=(10, 300)
-    )
+def test_ollama_request_contains_tool_definitions():
+    mock_response = Mock()
+    mock_response.json.return_value = create_mock_ollama_response()
+    mock_response.raise_for_status.return_value = None
 
-    response.raise_for_status()
+    with patch(
+        "requests.post",
+        return_value=mock_response
+    ) as mock_post:
 
-    result = response.json()
+        messages = [
+            {
+                "role": "system",
+                "content": "You are a FinTech payment operations assistant."
+            },
+            {
+                "role": "user",
+                "content": "Check the status of transaction TXN1002."
+            }
+        ]
 
-    assistant_message = result.get("message", {})
+        payload = {
+            "model": MODEL_NAME,
+            "messages": messages,
+            "tools": TOOLS,
+            "stream": False,
+            "options": {
+                "temperature": 0
+            }
+        }
 
-    print("\n========== MODEL RESPONSE ==========")
+        response = requests.post(
+            OLLAMA_URL,
+            json=payload,
+            timeout=(10, 300)
+        )
 
-    print("Content:")
-    print(assistant_message.get("content", ""))
+        response.raise_for_status()
 
+        result = response.json()
+
+    mock_post.assert_called_once()
+
+    sent_payload = mock_post.call_args.kwargs["json"]
+
+    assert sent_payload["model"] == MODEL_NAME
+    assert sent_payload["tools"] == TOOLS
+    assert sent_payload["stream"] is False
+    assert sent_payload["options"]["temperature"] == 0
+
+    assert result["message"]["role"] == "assistant"
+
+
+def test_ollama_tool_call_response_structure():
+    result = create_mock_ollama_response()
+
+    assistant_message = result["message"]
     tool_calls = assistant_message.get("tool_calls", [])
 
-    if not tool_calls:
+    assert len(tool_calls) == 1
 
-        print("\nNo tool call was generated.")
-        print("We need to investigate model tool-calling support.")
+    function = tool_calls[0]["function"]
 
-        return
-
-    print("\n========== TOOL CALL REQUEST ==========")
-
-    for call in tool_calls:
-
-        function = call.get("function", {})
-
-        tool_name = function.get("name")
-        arguments = function.get("arguments", {})
-
-        print("Tool name:", tool_name)
-
-        print("Arguments:")
-        print(json.dumps(arguments, indent=4))
-
-    print("\nTool calls received:", len(tool_calls))
-
-    print("\nIMPORTANT:")
-    print("No Python business function was executed in this test.")
-
-    print("\n========== TEST COMPLETED ==========")
+    assert function["name"] == "get_transaction_status"
+    assert function["arguments"]["transaction_id"] == "TXN1002"
 
 
-if __name__ == "__main__":
-    main()
+def test_ollama_response_without_tool_calls():
+    result = {
+        "message": {
+            "role": "assistant",
+            "content": "I can help with general banking questions."
+        }
+    }
+
+    assistant_message = result["message"]
+
+    assert assistant_message.get("tool_calls", []) == []

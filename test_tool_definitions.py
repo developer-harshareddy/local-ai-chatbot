@@ -1,44 +1,27 @@
 
-
 from tool_definitions import TOOLS
 from fintech_tools import AVAILABLE_TOOLS
 
 
-def main():
-
-    print("\n========== TOOL DEFINITION TEST ==========")
-
-    print("Total defined tools:", len(TOOLS))
+def test_all_tool_definitions_have_python_implementations():
+    assert len(TOOLS) == 3
 
     for tool in TOOLS:
-
         function = tool["function"]
-
         name = function["name"]
 
-        print("\nTool name:", name)
-        print("Description:", function["description"])
-
+        # Validate tool type.
         assert tool["type"] == "function"
+
+        # Validate Python implementation exists.
         assert name in AVAILABLE_TOOLS
 
+        # Validate parameter schema.
         parameters = function["parameters"]
 
         assert parameters["type"] == "object"
         assert "properties" in parameters
 
+        # Every required field must exist in properties.
         for required_field in parameters["required"]:
             assert required_field in parameters["properties"]
-
-        print("Schema validation: PASS")
-        print("Python implementation: PASS")
-
-    assert len(TOOLS) == 3
-
-    print("\n==========================================")
-    print("ALL TOOL DEFINITION TESTS PASSED")
-    print("==========================================")
-
-
-if __name__ == "__main__":
-    main()

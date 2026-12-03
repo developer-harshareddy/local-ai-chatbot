@@ -80,7 +80,7 @@ class TestDeterministicResponse(unittest.TestCase):
         self.assertEqual(response.count("TXN1001"), 1)
         self.assertEqual(response.count("TXN1002"), 1)
 
-    def test_failed_tool_is_not_included(self):
+    def test_failed_tool_returns_safe_message(self):
         records = [
             {
                 "tool_name": "get_account_summary",
@@ -91,7 +91,17 @@ class TestDeterministicResponse(unittest.TestCase):
 
         response = build_financial_response(records)
 
-        self.assertIsNone(response)
+        self.assertIsNotNone(response)
+    
+        self.assertIn("ACCOUNT LOOKUP", response)
+    
+        self.assertIn(
+            "operation failed validation or execution",
+            response
+        )
+    
+        # Internal error details must not be exposed.
+        self.assertNotIn("Invalid data", response)
 
 
 if __name__ == "__main__":

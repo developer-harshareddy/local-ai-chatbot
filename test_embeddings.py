@@ -1,77 +1,88 @@
 
+import math
+
+import pytest
 
 from embeddings import EmbeddingService
 from chunking import chunk_pages
 
 
-print("\n========== INITIALIZING EMBEDDING SERVICE ==========")
-
-embedding_service = EmbeddingService()
-
-
-# Sample extracted PDF pages
-sample_pages = [
-    {
-        "page": 1,
-        "text": (
-            "MiniBank supports customer registration "
-            "and account management. "
-        ) * 15
-    },
-    {
-        "page": 2,
-        "text": (
-            "MiniBank supports transaction processing "
-            "and payment operations. "
-        ) * 15
-    }
-]
+@pytest.fixture(scope="module")
+def embedding_service():
+    """Load the embedding model once for this test module."""
+    return EmbeddingService()
 
 
-# Generate text chunks
-print("\n========== GENERATING CHUNKS ==========")
+@pytest.fixture(scope="module")
+def sample_chunks():
+    """Prepare sample banking document chunks."""
+    sample_pages = [
+        {
+            "page": 1,
+            "text": (
+                "MiniBank supports customer registration "
+                "and account management. "
+            ) * 15
+        },
+        {
+            "page": 2,
+            "text": (
+                "MiniBank supports transaction processing "
+                "and payment operations. "
+            ) * 15
+        }
+    ]
 
-chunks = chunk_pages(
-    sample_pages,
-    chunk_size=200,
-    overlap=40,
-    source="banking_document.pdf"
-)
-
-print("Total chunks:", len(chunks))
-
-
-# Extract text from chunks
-chunk_texts = [item["text"] for item in chunks]
-
-
-# Generate embeddings
-print("\n========== GENERATING EMBEDDINGS ==========")
-
-vectors = embedding_service.generate_embeddings(chunk_texts)
-
-
-# Verify output
-print("\n========== EMBEDDING RESULTS ==========")
-
-print("Total chunks:", len(chunks))
-print("Total vectors:", len(vectors))
-
-for index, vector in enumerate(vectors):
-
-    print(f"\nChunk ID: {chunks[index]['id']}")
-    print(f"Page: {chunks[index]['metadata']['page']}")
-    print(f"Vector dimensions: {len(vector)}")
-    print(f"First 5 values: {vector[:5]}")
+    return chunk_pages(
+        sample_pages,
+        chunk_size=200,
+        overlap=40,
+        source="banking_document.pdf"
+    )
 
 
-# Generate a single embedding
-print("\n========== SINGLE EMBEDDING TEST ==========")
+def test_generate_embeddings_for_chunks(
+    embedding_service,
+    sample_chunks
+):
+    chunk_texts = [item["text"] for item in sample_chunks]
 
-single_vector = embedding_service.generate_embedding(
-    "How can I register a new customer?"
-)
+    vectors = embedding_service.generate_embeddings(chunk_texts)
 
-print("Single vector dimensions:", len(single_vector))
+    assert len(vectors) == len(sample_chunks)
 
-print("\nAll embedding tests executed successfully.")
+    for vector in vectors:
+        assert isinstance(vector, list)
+        assert len(vector) == 384
+
+        # Verify that the embedding is normalized.
+        magnitude = math.sqrt(sum(value ** 2 for value in vector))
+        assert magnitude == pytest.approx(1.0, abs=0.001)
+
+
+def test_generate_single_embedding(embedding_service):
+    vector = embedding_service.generate_embedding(
+        "How can I register a new customer?"
+    )
+
+    assert isinstance(vector, list)
+    assert len(vector) == 384
+
+    magnitude = math.sqrt(sum(value ** 2 for value in vector))
+    assert magnitude == pytest.approx(1.0, abs=0.001)
+
+
+def test_empty_text_list_returns_empty_list(embedding_service):
+    assert embedding_service.generate_embeddings([]) == []
+
+
+def test_empty_single_text_is_rejected(embedding_service):
+    with pytest.raises(ValueError, match="Text cannot be empty"):
+        embedding_service.generate_embedding("   ")
+
+
+def test_empty_text_inside_batch_is_rejected(embedding_service):
+    with pytest.raises(ValueError, match="All texts must be non-empty"):
+        embedding_service.generate_embeddings(
+            ["Valid banking text", "   "]
+        )

@@ -1,95 +1,59 @@
 
+import pytest
+
 from fintech_tools import execute_tool
 
 
-def expect_error(test_name, tool_name, arguments, expected_text):
+def test_valid_account_request():
+    result = execute_tool(
+        "get_account_summary",
+        {"account_id": "ACC1001"}
+    )
 
-    try:
-        execute_tool(tool_name, arguments)
-
-        print(f"FAIL: {test_name} - Expected an error.")
-
-    except (ValueError, TypeError) as exc:
-
-        if expected_text in str(exc):
-            print(f"PASS: {test_name}")
-        else:
-            print(f"FAIL: {test_name}")
-            print(f"Actual error: {exc}")
+    assert result["account_id"] == "ACC1001"
 
 
-print("\n========== TOOL VALIDATION TESTS ==========")
+def test_unknown_tool_rejected():
+    with pytest.raises(ValueError, match="is not allowed"):
+        execute_tool("delete_account", {})
 
 
-# TEST 1: Valid account request
-result = execute_tool(
-    "get_account_summary",
-    {"account_id": "ACC1001"}
-)
-
-assert result["account_id"] == "ACC1001"
-print("PASS: Valid account request")
+def test_missing_required_argument_rejected():
+    with pytest.raises(ValueError, match="Missing required arguments"):
+        execute_tool("get_account_summary", {})
 
 
-# TEST 2: Unknown tool
-expect_error(
-    "Unknown tool",
-    "delete_account",
-    {},
-    "is not allowed"
-)
+def test_unexpected_argument_rejected():
+    with pytest.raises(ValueError, match="Unexpected arguments"):
+        execute_tool(
+            "get_account_summary",
+            {
+                "account_id": "ACC1001",
+                "customer_password": "test"
+            }
+        )
 
 
-# TEST 3: Missing required argument
-expect_error(
-    "Missing account ID",
-    "get_account_summary",
-    {},
-    "Missing required arguments"
-)
+def test_arguments_must_be_dictionary():
+    with pytest.raises(ValueError, match="must be a dictionary"):
+        execute_tool("get_account_summary", "ACC1001")
 
 
-# TEST 4: Unexpected argument
-expect_error(
-    "Unexpected argument",
-    "get_account_summary",
-    {
-        "account_id": "ACC1001",
-        "customer_password": "test"
-    },
-    "Unexpected arguments"
-)
+def test_optional_transaction_limit():
+    result = execute_tool(
+        "get_recent_transactions",
+        {"account_id": "ACC1001"}
+    )
+
+    assert isinstance(result, list)
 
 
-# TEST 5: Arguments must be a dictionary
-expect_error(
-    "Invalid arguments type",
-    "get_account_summary",
-    "ACC1001",
-    "must be a dictionary"
-)
-
-
-# TEST 6: Optional argument should work
-result = execute_tool(
-    "get_recent_transactions",
-    {"account_id": "ACC1001"}
-)
-
-assert isinstance(result, list)
-print("PASS: Optional limit argument")
-
-
-# TEST 7: Invalid limit should be rejected
-expect_error(
-    "Invalid transaction limit",
-    "get_recent_transactions",
-    {
-        "account_id": "ACC1001",
-        "limit": 20
-    },
-    "between 1 and 10"
-)
-
-
-print("\n========== VALIDATION TESTS COMPLETED ==========")
+def test_invalid_transaction_limit_rejected():
+    with pytest.raises(ValueError, match="between 1 and 10"):
+        execute_tool(
+            "get_recent_transactions",
+            {
+                "account_id": "ACC1001",
+                "limit": 20
+            }
+        )

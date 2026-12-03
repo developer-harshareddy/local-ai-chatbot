@@ -1,15 +1,11 @@
 
+from unittest.mock import patch
 
 from agent.graph import fintech_agent
 
 
-def run_agent(question):
-
-    print("\n======================================")
-    print("USER QUESTION:", question)
-    print("======================================")
-
-    initial_state = {
+def create_initial_state(question):
+    return {
         "messages": [
             {
                 "role": "user",
@@ -21,45 +17,69 @@ def run_agent(question):
         "workflow_status": "started"
     }
 
-    result = fintech_agent.invoke(initial_state)
 
-    print("\n========== FINAL RESPONSE ==========")
-
-    for message in reversed(result["messages"]):
-
-        if (
-            message.get("role") == "assistant"
-            and message.get("content")
-        ):
-            print(message["content"])
-            break
-
-    print("\n========== WORKFLOW DETAILS ==========")
-
-    print(
-        "Tool calls:",
-        result["tool_calls_count"]
-    )
-
-    print(
-        "Last tool result:",
-        result["last_tool_result"]
-    )
-
-    print(
-        "Workflow status:",
-        result["workflow_status"]
-    )
-
-
-if __name__ == "__main__":
-
-    # Test 1: Agent should execute a banking tool.
-    run_agent(
+def test_agent_executes_transaction_status_tool():
+    state = create_initial_state(
         "Check transaction status of TXN1002"
     )
 
-    # Test 2: Agent should respond without a tool.
-    run_agent(
+    result = fintech_agent.invoke(state)
+
+    assert result["tool_calls_count"] == 1
+    assert result["workflow_status"] == "completed"
+
+    execution_records = result["tool_execution_results"]
+
+    assert len(execution_records) == 1
+
+    record = execution_records[0]
+
+    assert record["tool_name"] == "get_transaction_status"
+    assert record["arguments"]["transaction_id"] == "TXN1002"
+    assert record["status"] == "success"
+
+    assert record["result"]["transaction_id"] == "TXN1002"
+    assert record["result"]["status"] == "PENDING"
+
+
+def test_agent_answers_banking_education_without_financial_tool():
+    state = create_initial_state(
         "What is the difference between savings and current accounts?"
     )
+
+    mock_response = {
+        "message": {
+            "role": "assistant",
+            "content": (
+                "A savings account is generally intended for saving money, "
+                "while a current account is generally intended for "
+                "frequent business transactions."
+            )
+        }
+    }
+
+    with patch(
+        "agent.fintech_agent.requests.post"
+    ) as mock_ollama:
+
+        mock_ollama.return_value.json.return_value = mock_response
+        mock_ollama.return_value.raise_for_status.return_value = None
+
+        result = fintech_agent.invoke(state)
+
+    assert result["tool_calls_count"] == 0
+    assert result["workflow_status"] == "completed"
+    assert result.get("tool_execution_results", []) == []
+
+    assert mock_ollama.called
+
+    final_messages = [
+        message
+        for message in result["messages"]
+        if message.get("role") == "assistant"
+        and message.get("content")
+        and not message.get("tool_calls")
+    ]
+
+    assert final_messages
+    assert "savings account" in final_messages[-1]["content"].lower()

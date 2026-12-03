@@ -1,63 +1,44 @@
 
-
 from agent.agent_runner import run_fintech_agent
 
 
-conversation_history = []
+def test_agent_remembers_previous_account_context():
+    conversation_history = []
 
-
-def ask_agent(question):
-
-    global conversation_history
-
-    print("\n====================================")
-    print("USER:", question)
-    print("====================================")
-
-    result = run_fintech_agent(
-        question=question,
+    # Turn 1: Identify the account.
+    first_result = run_fintech_agent(
+        question="Get account details for ACC1001",
         conversation_history=conversation_history
     )
 
-    conversation_history = result["history"]
+    conversation_history = first_result["history"]
 
-    print("\nASSISTANT:", result["answer"])
+    assert first_result["tool_calls_count"] == 1
+    assert "ACC1001" in first_result["answer"]
 
-    print(
-        "\nTool calls:",
-        result["tool_calls_count"]
+    # Turn 2: Follow-up without repeating the account ID.
+    second_result = run_fintech_agent(
+        question="What is its available balance?",
+        conversation_history=conversation_history
     )
 
-    print(
-        "Workflow status:",
-        result["workflow_status"]
+    conversation_history = second_result["history"]
+
+    assert "45,000.00" in second_result["answer"]
+    assert second_result["workflow_status"] == "completed"
+
+    # Turn 3: Ask another follow-up using the same context.
+    third_result = run_fintech_agent(
+        question="What type of account is it?",
+        conversation_history=conversation_history
     )
 
+    conversation_history = third_result["history"]
 
-if __name__ == "__main__":
+    assert "SAVINGS" in third_result["answer"].upper()
+    assert third_result["workflow_status"] == "completed"
 
-    # First turn: identify an account.
-    ask_agent(
-        "Get account details for ACC1001"
-    )
-
-    # Second turn: refer to the previous account.
-    ask_agent(
-        "What is its available balance?"
-    )
-
-    # Third turn: ask another follow-up.
-    ask_agent(
-        "What type of account is it?"
-    )
-
-    print("\n========== CONVERSATION HISTORY ==========")
-
-    for message in conversation_history:
-
-        print(
-            message["role"].upper() + ":",
-            message["content"]
-        )
-
-    print("\nAgent memory test completed.")
+    # Verify conversation history.
+    assert len(conversation_history) == 6
+    assert conversation_history[-1]["role"] == "assistant"
+    assert conversation_history[-2]["role"] == "user"
