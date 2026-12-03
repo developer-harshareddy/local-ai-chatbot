@@ -946,46 +946,49 @@ def tool_node(state):
                         print("Tool execution blocked: ID validation failed.")
 
                     else:
-
+                                                
                         result = execute_tool(
-                                    tool_name,
-                                    arguments
-                                )
+                            tool_name,
+                            arguments
+                        )
 
+                        # Handle tool-level errors before validating returned data.
                         if (
-                                isinstance(result, dict)
-                                and result.get("error")
-                           ):
+                            isinstance(result, dict)
+                            and result.get("error")
+                        ):
 
                             execution_status = "failed"
 
                             print("Tool execution returned an error.")
 
                         else:
-
+                        
+                            # Validate successful tool responses.
                             result_validation_error = validate_tool_result(
                                 tool_name,
                                 arguments,
                                 result
                             )
 
-                        if result_validation_error:
+                            if result_validation_error:
+                            
+                                result = {
+                                    "error": result_validation_error,
+                                    "data_validation_failed": True
+                                }
 
-                            result = {
-                                "error": result_validation_error,
-                                "data_validation_failed": True
-                            }
+                                execution_status = "failed"
 
-                            execution_status = "failed"
+                                print("Tool response validation failed.")
 
-                            print("Tool response validation failed.")
+                            else:
+                            
+                                execution_status = "success"
 
-                        else:
+                                print("Tool execution completed successfully.")
+                                print("Financial data validation passed.")
 
-                            execution_status = "success"
-
-                            print("Tool execution completed successfully.")
-                            print("Financial data validation passed.")
 
         except Exception as exc:
 
