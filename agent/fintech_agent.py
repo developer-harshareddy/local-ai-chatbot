@@ -9,7 +9,7 @@ from tool_definitions import TOOLS
 from fintech_tools import execute_tool
 from agent.agent_limits import MAX_TOOL_CALLS
 from requests.exceptions import ConnectionError, Timeout, RequestException
-from agent.intent_detector import detect_financial_intent
+from agent.intent_detector import detect_financial_intents
 
 from financial_data_validator import (
     validate_account_summary,
@@ -514,36 +514,47 @@ def agent_node(state):
     )
 
     # Deterministic financial intent routing.
+        # Deterministic financial intent routing.
     if not tool_already_executed:
 
-        print("Checking deterministic financial intent...")
+        print("Checking deterministic financial intents...")
         print("Latest question:", latest_user_question)
 
-        financial_intent = detect_financial_intent(
+        financial_intents = detect_financial_intents(
             latest_user_question
         )
 
-        if financial_intent:
+        if financial_intents:
 
-            tool_name = financial_intent["tool_name"]
-            arguments = financial_intent["arguments"]
+            print(
+                "Deterministic financial intents detected:",
+                len(financial_intents)
+            )
 
-            print("Deterministic financial intent detected.")
-            print("Intent:", financial_intent["intent"])
-            print("Tool:", tool_name)
-            print("Arguments:", arguments)
+            tool_calls = []
+
+            for financial_intent in financial_intents:
+
+                tool_name = financial_intent["tool_name"]
+                arguments = financial_intent["arguments"]
+
+                print("Intent:", financial_intent["intent"])
+                print("Tool:", tool_name)
+                print("Arguments:", arguments)
+
+                tool_calls.append({
+                    "function": {
+                        "name": tool_name,
+                        "arguments": arguments
+                    }
+                })
 
             # Actual tool execution remains inside tool_node().
             return {
                 "messages": [{
                     "role": "assistant",
                     "content": "",
-                    "tool_calls": [{
-                        "function": {
-                            "name": tool_name,
-                            "arguments": arguments
-                        }
-                    }]
+                    "tool_calls": tool_calls
                 }],
                 "workflow_status": "processing"
             }
