@@ -8,10 +8,16 @@ def format_money(amount, currency):
 
     formatted_amount = f"{Decimal(str(amount)):,.2f}"
 
-    if currency == "INR":
-        return f"₹{formatted_amount}"
+    currency_symbols = {
+        "INR": "\u20b9",
+        "USD": "$",
+        "EUR": "\u20ac",
+        "GBP": "\u00a3"
+    }
 
-    return f"\u20b9{formatted_amount}"
+    symbol = currency_symbols.get(currency, f"{currency} ")
+
+    return f"{symbol}{formatted_amount}"
 
 
 def format_account_summary(data):
@@ -87,8 +93,8 @@ def build_financial_response(execution_records):
     Build a deterministic response using successful,
     validated financial tool execution records.
 
-    Return None when no successful supported financial
-    tool execution is available.
+    Also report failed financial tool executions without
+    exposing unvalidated financial data.
     """
 
     if not isinstance(execution_records, list):
@@ -101,37 +107,105 @@ def build_financial_response(execution_records):
         if not isinstance(record, dict):
             continue
 
-        if record.get("status") != "success":
-            continue
-
         tool_name = record.get("tool_name")
         result = record.get("result")
+        status = record.get("status")
 
-        if tool_name == "get_account_summary":
+        # Process successful tool executions.
+        if status == "success":
 
-            response_sections.append(
-                "ACCOUNT DETAILS\n"
-                + format_account_summary(result)
-            )
+            if tool_name == "get_account_summary":
 
-        elif tool_name == "get_transaction_status":
+                if not isinstance(result, dict):
+                    continue
 
-            response_sections.append(
-                "TRANSACTION DETAILS\n"
-                + format_transaction(result)
-            )
+                response_sections.append(
+                    "ACCOUNT DETAILS\n"
+                    + format_account_summary(result)
+                )
 
-        elif tool_name == "get_recent_transactions":
+            elif tool_name == "get_transaction_status":
 
-            response_sections.append(
-                "RECENT TRANSACTIONS\n"
-                + format_recent_transactions(result)
-            )
+                if not isinstance(result, dict):
+                    continue
+
+                response_sections.append(
+                    "TRANSACTION DETAILS\n"
+                    + format_transaction(result)
+                )
+
+            elif tool_name == "get_recent_transactions":
+
+                if not isinstance(result, list):
+                    continue
+
+                response_sections.append(
+                    "RECENT TRANSACTIONS\n"
+                    + format_recent_transactions(result)
+                )
+
+        # Report failed tool executions.
+        elif status == "failed":
+
+            arguments = record.get("arguments", {})
+
+            if not isinstance(arguments, dict):
+                arguments = {}
+
+            error_message = ""
+
+            if isinstance(result, dict):
+                error_message = str(
+                    result.get("error", "")
+                ).lower()
+
+            if "not found" in error_message:
+                reason = "was not found in our records."
+            else:
+                reason = (
+                    "could not be retrieved because "
+                    "the operation failed validation or execution."
+                )
+
+            if tool_name == "get_account_summary":
+
+                account_id = arguments.get(
+                    "account_id", "the requested account"
+                )
+
+                response_sections.append(
+                    "ACCOUNT LOOKUP\n"
+                    f"Account {account_id} {reason}"
+                )
+
+            elif tool_name == "get_transaction_status":
+
+                transaction_id = arguments.get(
+                    "transaction_id",
+                    "the requested transaction"
+                )
+
+                response_sections.append(
+                    "TRANSACTION LOOKUP\n"
+                    f"Transaction {transaction_id} {reason}"
+                )
+
+            elif tool_name == "get_recent_transactions":
+
+                account_id = arguments.get(
+                    "account_id", "the requested account"
+                )
+
+                response_sections.append(
+                    "RECENT TRANSACTION LOOKUP\n"
+                    f"Recent transactions for account "
+                    f"{account_id} {reason}"
+                )
 
     if not response_sections:
         return None
 
     return (
-        "Here are the details retrieved from your account records:\n\n"
+        "Here are the results of your financial requests:\n\n"
         + "\n\n".join(response_sections)
     )
