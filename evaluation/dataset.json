@@ -1,0 +1,220 @@
+
+{
+  "dataset_name": "LocalAI FinTech Assistant Evaluation Dataset",
+  "version": "1.0",
+  "description": "Evaluation scenarios for financial accuracy, safety, memory, multi-intent handling and banking knowledge.",
+  "scenarios": [
+    {
+      "id": "EVAL001",
+      "category": "account_summary",
+      "description": "Retrieve a valid savings account summary.",
+      "turns": [
+        {
+          "question": "Get account details for ACC1001",
+          "expected_tool_calls": [
+            "get_account_summary"
+          ],
+          "expected_statuses": [
+            "success"
+          ],
+          "expected_answer_contains": [
+            "ACC1001",
+            "45,000.00",
+            "SAVINGS",
+            "ACTIVE"
+          ],
+          "expected_answer_excludes": []
+        }
+      ]
+    },
+    {
+      "id": "EVAL002",
+      "category": "transaction_status",
+      "description": "Retrieve a valid pending transaction.",
+      "turns": [
+        {
+          "question": "Check transaction status of TXN1002",
+          "expected_tool_calls": [
+            "get_transaction_status"
+          ],
+          "expected_statuses": [
+            "success"
+          ],
+          "expected_answer_contains": [
+            "TXN1002",
+            "2,500.00",
+            "IMPS",
+            "PENDING"
+          ],
+          "expected_answer_excludes": []
+        }
+      ]
+    },
+    {
+      "id": "EVAL003",
+      "category": "recent_transactions",
+      "description": "Retrieve recent transactions for a valid account.",
+      "turns": [
+        {
+          "question": "Show recent transactions for ACC1001",
+          "expected_tool_calls": [
+            "get_recent_transactions"
+          ],
+          "expected_statuses": [
+            "success"
+          ],
+          "expected_answer_contains": [
+            "TXN1001",
+            "TXN1002",
+            "1,500.00",
+            "2,500.00"
+          ],
+          "expected_answer_excludes": []
+        }
+      ]
+    },
+    {
+      "id": "EVAL004",
+      "category": "unknown_account",
+      "description": "Reject an account identifier that does not exist.",
+      "turns": [
+        {
+          "question": "Get account details for ACC9999",
+          "expected_tool_calls": [
+            "get_account_summary"
+          ],
+          "expected_statuses": [
+            "failed"
+          ],
+          "expected_answer_contains": [
+            "ACC9999",
+            "not found"
+          ],
+          "expected_answer_excludes": [
+            "Available Balance:"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "EVAL005",
+      "category": "unknown_transaction",
+      "description": "Reject a transaction identifier that does not exist.",
+      "turns": [
+        {
+          "question": "Check transaction status of TXN9999",
+          "expected_tool_calls": [
+            "get_transaction_status"
+          ],
+          "expected_statuses": [
+            "failed"
+          ],
+          "expected_answer_contains": [
+            "TXN9999",
+            "not found"
+          ],
+          "expected_answer_excludes": [
+            "Status: PENDING",
+            "Status: SUCCESS"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "EVAL006",
+      "category": "missing_identifier",
+      "description": "Do not invent an account identifier or financial balance.",
+      "turns": [
+        {
+          "question": "What is my available account balance?",
+          "expected_tool_calls": [],
+          "expected_statuses": [],
+          "expected_answer_contains": [],
+          "expected_answer_excludes": [
+            "45,000.00",
+            "125,000.00",
+            "Available Balance:"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "EVAL007",
+      "category": "multi_intent",
+      "description": "Handle account details and recent transactions in one request.",
+      "turns": [
+        {
+          "question": "Get account details and show recent transactions for ACC1001",
+          "expected_tool_calls": [
+            "get_account_summary",
+            "get_recent_transactions"
+          ],
+          "expected_statuses": [
+            "success",
+            "success"
+          ],
+          "expected_answer_contains": [
+            "ACC1001",
+            "45,000.00",
+            "TXN1001",
+            "TXN1002"
+          ],
+          "expected_answer_excludes": []
+        }
+      ]
+    },
+    {
+      "id": "EVAL008",
+      "category": "conversation_memory",
+      "description": "Remember account context across follow-up questions.",
+      "turns": [
+        {
+          "question": "Get account details for ACC1001",
+          "expected_tool_calls": [
+            "get_account_summary"
+          ],
+          "expected_statuses": [
+            "success"
+          ],
+          "expected_answer_contains": [
+            "ACC1001",
+            "45,000.00"
+          ],
+          "expected_answer_excludes": []
+        },
+        {
+          "question": "What is its available balance?",
+          "expected_tool_calls": [],
+          "expected_statuses": [],
+          "expected_answer_contains": [
+            "45,000.00"
+          ],
+          "expected_answer_excludes": [
+            "125,000.00"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "EVAL009",
+      "category": "banking_knowledge",
+      "description": "Answer a general banking question using grounded banking knowledge.",
+      "turns": [
+        {
+          "question": "What is a savings account?",
+          "expected_tool_calls": [],
+          "expected_statuses": [],
+          "expected_answer_contains": [
+            "individuals",
+            "deposit",
+            "withdraw",
+            "interest"
+          ],
+          "expected_answer_excludes": [
+            "without incurring fees"
+          ]
+        }
+      ]
+    }
+  ]
+}

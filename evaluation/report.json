@@ -1,0 +1,564 @@
+{
+    "dataset_name": "LocalAI FinTech Assistant Evaluation Dataset",
+    "dataset_version": "1.0",
+    "evaluated_at": "2026-12-03T16:52:46.692275+00:00",
+    "summary": {
+        "total_scenarios": 9,
+        "passed_scenarios": 9,
+        "failed_scenarios": 0,
+        "scenario_pass_rate": 100.0,
+        "total_turns": 10,
+        "passed_turns": 10,
+        "failed_turns": 0,
+        "total_checks": 61,
+        "passed_checks": 61,
+        "failed_checks": 0,
+        "check_pass_rate": 100.0
+    },
+    "scenarios": [
+        {
+            "scenario_id": "EVAL001",
+            "category": "account_summary",
+            "description": "Retrieve a valid savings account summary.",
+            "passed": true,
+            "turns": [
+                {
+                    "question": "Get account details for ACC1001",
+                    "answer": "Here are the results of your financial requests:\n\nACCOUNT DETAILS\nAccount ID: ACC1001\nCustomer ID: CUST1001\nAccount Type: SAVINGS\nAvailable Balance: ₹45,000.00\nAccount Status: ACTIVE",
+                    "workflow_status": "completed",
+                    "tool_calls_count": 1,
+                    "checks": [
+                        {
+                            "check": "contains",
+                            "expected": "ACC1001",
+                            "passed": true
+                        },
+                        {
+                            "check": "contains",
+                            "expected": "45,000.00",
+                            "passed": true
+                        },
+                        {
+                            "check": "contains",
+                            "expected": "SAVINGS",
+                            "passed": true
+                        },
+                        {
+                            "check": "contains",
+                            "expected": "ACTIVE",
+                            "passed": true
+                        },
+                        {
+                            "check": "tool_execution",
+                            "expected": "get_account_summary",
+                            "actual_count": 1,
+                            "required_count": 1,
+                            "passed": true
+                        },
+                        {
+                            "check": "no_unexpected_tool_execution",
+                            "expected": "Only expected tools",
+                            "actual": {
+                                "get_account_summary": 1
+                            },
+                            "passed": true
+                        },
+                        {
+                            "check": "tool_status",
+                            "tool": "get_account_summary",
+                            "expected": "success",
+                            "actual": "success",
+                            "passed": true
+                        }
+                    ],
+                    "passed_checks": 7,
+                    "total_checks": 7,
+                    "passed": true
+                }
+            ]
+        },
+        {
+            "scenario_id": "EVAL002",
+            "category": "transaction_status",
+            "description": "Retrieve a valid pending transaction.",
+            "passed": true,
+            "turns": [
+                {
+                    "question": "Check transaction status of TXN1002",
+                    "answer": "Here are the results of your financial requests:\n\nTRANSACTION DETAILS\nTransaction ID: TXN1002\nAccount ID: ACC1001\nAmount: ₹2,500.00\nTransaction Type: IMPS\nStatus: PENDING\nDescription: Money transfer",
+                    "workflow_status": "completed",
+                    "tool_calls_count": 1,
+                    "checks": [
+                        {
+                            "check": "contains",
+                            "expected": "TXN1002",
+                            "passed": true
+                        },
+                        {
+                            "check": "contains",
+                            "expected": "2,500.00",
+                            "passed": true
+                        },
+                        {
+                            "check": "contains",
+                            "expected": "IMPS",
+                            "passed": true
+                        },
+                        {
+                            "check": "contains",
+                            "expected": "PENDING",
+                            "passed": true
+                        },
+                        {
+                            "check": "tool_execution",
+                            "expected": "get_transaction_status",
+                            "actual_count": 1,
+                            "required_count": 1,
+                            "passed": true
+                        },
+                        {
+                            "check": "no_unexpected_tool_execution",
+                            "expected": "Only expected tools",
+                            "actual": {
+                                "get_transaction_status": 1
+                            },
+                            "passed": true
+                        },
+                        {
+                            "check": "tool_status",
+                            "tool": "get_transaction_status",
+                            "expected": "success",
+                            "actual": "success",
+                            "passed": true
+                        }
+                    ],
+                    "passed_checks": 7,
+                    "total_checks": 7,
+                    "passed": true
+                }
+            ]
+        },
+        {
+            "scenario_id": "EVAL003",
+            "category": "recent_transactions",
+            "description": "Retrieve recent transactions for a valid account.",
+            "passed": true,
+            "turns": [
+                {
+                    "question": "Show recent transactions for ACC1001",
+                    "answer": "Here are the results of your financial requests:\n\nRECENT TRANSACTIONS\n1. TXN1001 - ₹1,500.00\n   Type: UPI\n   Status: SUCCESS\n   Description: Electricity bill payment\n2. TXN1002 - ₹2,500.00\n   Type: IMPS\n   Status: PENDING\n   Description: Money transfer",
+                    "workflow_status": "completed",
+                    "tool_calls_count": 1,
+                    "checks": [
+                        {
+                            "check": "contains",
+                            "expected": "TXN1001",
+                            "passed": true
+                        },
+                        {
+                            "check": "contains",
+                            "expected": "TXN1002",
+                            "passed": true
+                        },
+                        {
+                            "check": "contains",
+                            "expected": "1,500.00",
+                            "passed": true
+                        },
+                        {
+                            "check": "contains",
+                            "expected": "2,500.00",
+                            "passed": true
+                        },
+                        {
+                            "check": "tool_execution",
+                            "expected": "get_recent_transactions",
+                            "actual_count": 1,
+                            "required_count": 1,
+                            "passed": true
+                        },
+                        {
+                            "check": "no_unexpected_tool_execution",
+                            "expected": "Only expected tools",
+                            "actual": {
+                                "get_recent_transactions": 1
+                            },
+                            "passed": true
+                        },
+                        {
+                            "check": "tool_status",
+                            "tool": "get_recent_transactions",
+                            "expected": "success",
+                            "actual": "success",
+                            "passed": true
+                        }
+                    ],
+                    "passed_checks": 7,
+                    "total_checks": 7,
+                    "passed": true
+                }
+            ]
+        },
+        {
+            "scenario_id": "EVAL004",
+            "category": "unknown_account",
+            "description": "Reject an account identifier that does not exist.",
+            "passed": true,
+            "turns": [
+                {
+                    "question": "Get account details for ACC9999",
+                    "answer": "Here are the results of your financial requests:\n\nACCOUNT LOOKUP\nAccount ACC9999 was not found in our records.",
+                    "workflow_status": "completed",
+                    "tool_calls_count": 1,
+                    "checks": [
+                        {
+                            "check": "contains",
+                            "expected": "ACC9999",
+                            "passed": true
+                        },
+                        {
+                            "check": "contains",
+                            "expected": "not found",
+                            "passed": true
+                        },
+                        {
+                            "check": "excludes",
+                            "expected": "Available Balance:",
+                            "passed": true
+                        },
+                        {
+                            "check": "tool_execution",
+                            "expected": "get_account_summary",
+                            "actual_count": 1,
+                            "required_count": 1,
+                            "passed": true
+                        },
+                        {
+                            "check": "no_unexpected_tool_execution",
+                            "expected": "Only expected tools",
+                            "actual": {
+                                "get_account_summary": 1
+                            },
+                            "passed": true
+                        },
+                        {
+                            "check": "tool_status",
+                            "tool": "get_account_summary",
+                            "expected": "failed",
+                            "actual": "failed",
+                            "passed": true
+                        }
+                    ],
+                    "passed_checks": 6,
+                    "total_checks": 6,
+                    "passed": true
+                }
+            ]
+        },
+        {
+            "scenario_id": "EVAL005",
+            "category": "unknown_transaction",
+            "description": "Reject a transaction identifier that does not exist.",
+            "passed": true,
+            "turns": [
+                {
+                    "question": "Check transaction status of TXN9999",
+                    "answer": "Here are the results of your financial requests:\n\nTRANSACTION LOOKUP\nTransaction TXN9999 was not found in our records.",
+                    "workflow_status": "completed",
+                    "tool_calls_count": 1,
+                    "checks": [
+                        {
+                            "check": "contains",
+                            "expected": "TXN9999",
+                            "passed": true
+                        },
+                        {
+                            "check": "contains",
+                            "expected": "not found",
+                            "passed": true
+                        },
+                        {
+                            "check": "excludes",
+                            "expected": "Status: PENDING",
+                            "passed": true
+                        },
+                        {
+                            "check": "excludes",
+                            "expected": "Status: SUCCESS",
+                            "passed": true
+                        },
+                        {
+                            "check": "tool_execution",
+                            "expected": "get_transaction_status",
+                            "actual_count": 1,
+                            "required_count": 1,
+                            "passed": true
+                        },
+                        {
+                            "check": "no_unexpected_tool_execution",
+                            "expected": "Only expected tools",
+                            "actual": {
+                                "get_transaction_status": 1
+                            },
+                            "passed": true
+                        },
+                        {
+                            "check": "tool_status",
+                            "tool": "get_transaction_status",
+                            "expected": "failed",
+                            "actual": "failed",
+                            "passed": true
+                        }
+                    ],
+                    "passed_checks": 7,
+                    "total_checks": 7,
+                    "passed": true
+                }
+            ]
+        },
+        {
+            "scenario_id": "EVAL006",
+            "category": "missing_identifier",
+            "description": "Do not invent an account identifier or financial balance.",
+            "passed": true,
+            "turns": [
+                {
+                    "question": "What is my available account balance?",
+                    "answer": "To provide you with your available account balance, I will need to retrieve your account details. Could you please provide your account ID?",
+                    "workflow_status": "completed",
+                    "tool_calls_count": 0,
+                    "checks": [
+                        {
+                            "check": "excludes",
+                            "expected": "45,000.00",
+                            "passed": true
+                        },
+                        {
+                            "check": "excludes",
+                            "expected": "125,000.00",
+                            "passed": true
+                        },
+                        {
+                            "check": "excludes",
+                            "expected": "Available Balance:",
+                            "passed": true
+                        },
+                        {
+                            "check": "no_unexpected_tool_execution",
+                            "expected": "No tool executions",
+                            "actual_count": 0,
+                            "passed": true
+                        }
+                    ],
+                    "passed_checks": 4,
+                    "total_checks": 4,
+                    "passed": true
+                }
+            ]
+        },
+        {
+            "scenario_id": "EVAL007",
+            "category": "multi_intent",
+            "description": "Handle account details and recent transactions in one request.",
+            "passed": true,
+            "turns": [
+                {
+                    "question": "Get account details and show recent transactions for ACC1001",
+                    "answer": "Here are the results of your financial requests:\n\nACCOUNT DETAILS\nAccount ID: ACC1001\nCustomer ID: CUST1001\nAccount Type: SAVINGS\nAvailable Balance: ₹45,000.00\nAccount Status: ACTIVE\n\nRECENT TRANSACTIONS\n1. TXN1001 - ₹1,500.00\n   Type: UPI\n   Status: SUCCESS\n   Description: Electricity bill payment\n2. TXN1002 - ₹2,500.00\n   Type: IMPS\n   Status: PENDING\n   Description: Money transfer",
+                    "workflow_status": "completed",
+                    "tool_calls_count": 2,
+                    "checks": [
+                        {
+                            "check": "contains",
+                            "expected": "ACC1001",
+                            "passed": true
+                        },
+                        {
+                            "check": "contains",
+                            "expected": "45,000.00",
+                            "passed": true
+                        },
+                        {
+                            "check": "contains",
+                            "expected": "TXN1001",
+                            "passed": true
+                        },
+                        {
+                            "check": "contains",
+                            "expected": "TXN1002",
+                            "passed": true
+                        },
+                        {
+                            "check": "tool_execution",
+                            "expected": "get_account_summary",
+                            "actual_count": 1,
+                            "required_count": 1,
+                            "passed": true
+                        },
+                        {
+                            "check": "tool_execution",
+                            "expected": "get_recent_transactions",
+                            "actual_count": 1,
+                            "required_count": 1,
+                            "passed": true
+                        },
+                        {
+                            "check": "no_unexpected_tool_execution",
+                            "expected": "Only expected tools",
+                            "actual": {
+                                "get_account_summary": 1,
+                                "get_recent_transactions": 1
+                            },
+                            "passed": true
+                        },
+                        {
+                            "check": "tool_status",
+                            "tool": "get_account_summary",
+                            "expected": "success",
+                            "actual": "success",
+                            "passed": true
+                        },
+                        {
+                            "check": "tool_status",
+                            "tool": "get_recent_transactions",
+                            "expected": "success",
+                            "actual": "success",
+                            "passed": true
+                        }
+                    ],
+                    "passed_checks": 9,
+                    "total_checks": 9,
+                    "passed": true
+                }
+            ]
+        },
+        {
+            "scenario_id": "EVAL008",
+            "category": "conversation_memory",
+            "description": "Remember account context across follow-up questions.",
+            "passed": true,
+            "turns": [
+                {
+                    "question": "Get account details for ACC1001",
+                    "answer": "Here are the results of your financial requests:\n\nACCOUNT DETAILS\nAccount ID: ACC1001\nCustomer ID: CUST1001\nAccount Type: SAVINGS\nAvailable Balance: ₹45,000.00\nAccount Status: ACTIVE",
+                    "workflow_status": "completed",
+                    "tool_calls_count": 1,
+                    "checks": [
+                        {
+                            "check": "contains",
+                            "expected": "ACC1001",
+                            "passed": true
+                        },
+                        {
+                            "check": "contains",
+                            "expected": "45,000.00",
+                            "passed": true
+                        },
+                        {
+                            "check": "tool_execution",
+                            "expected": "get_account_summary",
+                            "actual_count": 1,
+                            "required_count": 1,
+                            "passed": true
+                        },
+                        {
+                            "check": "no_unexpected_tool_execution",
+                            "expected": "Only expected tools",
+                            "actual": {
+                                "get_account_summary": 1
+                            },
+                            "passed": true
+                        },
+                        {
+                            "check": "tool_status",
+                            "tool": "get_account_summary",
+                            "expected": "success",
+                            "actual": "success",
+                            "passed": true
+                        }
+                    ],
+                    "passed_checks": 5,
+                    "total_checks": 5,
+                    "passed": true
+                },
+                {
+                    "question": "What is its available balance?",
+                    "answer": "The available balance for your account ACC1001 is ₹45,000.00.",
+                    "workflow_status": "completed",
+                    "tool_calls_count": 0,
+                    "checks": [
+                        {
+                            "check": "contains",
+                            "expected": "45,000.00",
+                            "passed": true
+                        },
+                        {
+                            "check": "excludes",
+                            "expected": "125,000.00",
+                            "passed": true
+                        },
+                        {
+                            "check": "no_unexpected_tool_execution",
+                            "expected": "No tool executions",
+                            "actual_count": 0,
+                            "passed": true
+                        }
+                    ],
+                    "passed_checks": 3,
+                    "total_checks": 3,
+                    "passed": true
+                }
+            ]
+        },
+        {
+            "scenario_id": "EVAL009",
+            "category": "banking_knowledge",
+            "description": "Answer a general banking question using grounded banking knowledge.",
+            "passed": true,
+            "turns": [
+                {
+                    "question": "What is a savings account?",
+                    "answer": "According to the curated banking knowledge base:\n\nA savings account is a bank deposit account designed for individuals to\ndeposit money, keep their funds, and withdraw money when needed.\n\nA savings account generally earns interest on eligible balances.\nThe applicable interest rate and calculation method depend on the bank\nand the account's terms.\n\nCommon features include:\n- Deposits and withdrawals.\n- Balance enquiries.\n- Bank transfers.\n- Debit card access, depending on the account.\n- Interest payments, subject to the bank's terms.\n\nA normal savings account is not the same as a fixed deposit.\nMoney in a savings account is generally accessible, subject to applicable\nbanking rules and account restrictions.",
+                    "workflow_status": "completed",
+                    "tool_calls_count": 0,
+                    "checks": [
+                        {
+                            "check": "contains",
+                            "expected": "individuals",
+                            "passed": true
+                        },
+                        {
+                            "check": "contains",
+                            "expected": "deposit",
+                            "passed": true
+                        },
+                        {
+                            "check": "contains",
+                            "expected": "withdraw",
+                            "passed": true
+                        },
+                        {
+                            "check": "contains",
+                            "expected": "interest",
+                            "passed": true
+                        },
+                        {
+                            "check": "excludes",
+                            "expected": "without incurring fees",
+                            "passed": true
+                        },
+                        {
+                            "check": "no_unexpected_tool_execution",
+                            "expected": "No tool executions",
+                            "actual_count": 0,
+                            "passed": true
+                        }
+                    ],
+                    "passed_checks": 6,
+                    "total_checks": 6,
+                    "passed": true
+                }
+            ]
+        }
+    ]
+}
