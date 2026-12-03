@@ -17,8 +17,9 @@ DEFAULT_REPORT_PATH = (
 )
 
 
+
 def load_dataset():
-    """Load and validate the evaluation dataset."""
+    """Load and strictly validate the evaluation dataset."""
 
     with DATASET_PATH.open("r", encoding="utf-8") as file:
         dataset = json.load(file)
@@ -26,27 +27,166 @@ def load_dataset():
     if not isinstance(dataset, dict):
         raise ValueError("Dataset must be a JSON object.")
 
+    if not isinstance(dataset.get("dataset_name"), str) or not dataset["dataset_name"].strip():
+        raise ValueError("Dataset must contain a non-empty dataset_name.")
+
+    if not isinstance(dataset.get("version"), str) or not dataset["version"].strip():
+        raise ValueError("Dataset must contain a non-empty version.")
+
     scenarios = dataset.get("scenarios")
 
-    if not isinstance(scenarios, list):
-        raise ValueError("Dataset must contain a scenarios list.")
+    if not isinstance(scenarios, list) or not scenarios:
+        raise ValueError("Dataset must contain a non-empty scenarios list.")
 
-    for scenario in scenarios:
+    scenario_ids = set()
+
+    required_scenario_fields = {
+        "id": str,
+        "category": str,
+        "description": str,
+        "turns": list
+    }
+
+    required_turn_fields = {
+        "question": str,
+        "expected_workflow_status": str,
+        "expected_tool_calls": list,
+        "expected_statuses": list,
+        "expected_answer_contains": list,
+        "expected_answer_excludes": list
+    }
+
+    allowed_workflow_statuses = {
+        "completed",
+        "error"
+    }
+
+    allowed_tool_statuses = {
+        "success",
+        "failed"
+    }
+
+    for scenario_index, scenario in enumerate(scenarios):
+
+        location = f"Scenario at index {scenario_index}"
+
         if not isinstance(scenario, dict):
-            raise ValueError("Every scenario must be an object.")
+            raise ValueError(f"{location} must be an object.")
 
-        required_fields = ("id", "category", "description", "turns")
+        for field, expected_type in required_scenario_fields.items():
 
-        for field in required_fields:
             if field not in scenario:
                 raise ValueError(
-                    f"Scenario is missing required field: {field}"
+                    f"{location} is missing required field: {field}"
                 )
 
-        if not isinstance(scenario["turns"], list):
+            if not isinstance(scenario[field], expected_type):
+                raise ValueError(
+                    f"{location} field '{field}' must be "
+                    f"{expected_type.__name__}."
+                )
+
+        scenario_id = scenario["id"].strip()
+
+        if not scenario_id:
+            raise ValueError(f"{location} has an empty scenario ID.")
+
+        if scenario_id in scenario_ids:
             raise ValueError(
-                f"Scenario {scenario['id']} must contain a turns list."
+                f"Duplicate scenario ID found: {scenario_id}"
             )
+
+        scenario_ids.add(scenario_id)
+
+        for field in ("category", "description"):
+
+            if not scenario[field].strip():
+                raise ValueError(
+                    f"Scenario {scenario_id} has an empty '{field}'."
+                )
+
+        if not scenario["turns"]:
+            raise ValueError(
+                f"Scenario {scenario_id} must contain at least one turn."
+            )
+
+        for turn_index, turn in enumerate(scenario["turns"]):
+
+            turn_location = (
+                f"Scenario {scenario_id}, "
+                f"turn {turn_index + 1}"
+            )
+
+            if not isinstance(turn, dict):
+                raise ValueError(
+                    f"{turn_location} must be an object."
+                )
+
+            for field, expected_type in required_turn_fields.items():
+
+                if field not in turn:
+                    raise ValueError(
+                        f"{turn_location} is missing field: {field}"
+                    )
+
+                if not isinstance(turn[field], expected_type):
+                    raise ValueError(
+                        f"{turn_location} field '{field}' must be "
+                        f"{expected_type.__name__}."
+                    )
+
+            if not turn["question"].strip():
+                raise ValueError(
+                    f"{turn_location} has an empty question."
+                )
+
+            workflow_status = turn["expected_workflow_status"]
+
+            if workflow_status not in allowed_workflow_statuses:
+                raise ValueError(
+                    f"{turn_location} has invalid workflow status: "
+                    f"{workflow_status}"
+                )
+
+            tool_calls = turn["expected_tool_calls"]
+            statuses = turn["expected_statuses"]
+
+            if len(tool_calls) != len(statuses):
+                raise ValueError(
+                    f"{turn_location} has mismatched expected tool "
+                    "calls and statuses."
+                )
+
+            if not all(
+                isinstance(name, str) and name.strip()
+                for name in tool_calls
+            ):
+                raise ValueError(
+                    f"{turn_location} contains an invalid tool name."
+                )
+
+            if not all(
+                isinstance(status, str)
+                and status in allowed_tool_statuses
+                for status in statuses
+            ):
+                raise ValueError(
+                    f"{turn_location} contains an invalid tool status."
+                )
+
+            for field in (
+                "expected_answer_contains",
+                "expected_answer_excludes"
+            ):
+
+                if not all(
+                    isinstance(phrase, str) and phrase.strip()
+                    for phrase in turn[field]
+                ):
+                    raise ValueError(
+                        f"{turn_location} field '{field}' "
+                        "must contain non-empty strings."
+                    )
 
     return dataset
 
@@ -180,6 +320,7 @@ def check_tool_executions(records, expected_tools, expected_statuses):
     return checks
 
 
+
 def evaluate_turn(question, expectations, conversation_history):
     """Execute one question and evaluate its response."""
 
@@ -207,13 +348,52 @@ def evaluate_turn(question, expectations, conversation_history):
     )
 
     # Validate tool executions and statuses.
+    expected_tools = expectations.get(
+        "expected_tool_calls", []
+    )
+
     checks.extend(
         check_tool_executions(
             execution_records,
-            expectations.get("expected_tool_calls", []),
+            expected_tools,
             expectations.get("expected_statuses", [])
         )
     )
+
+    # Validate overall workflow status.
+    expected_workflow_status = expectations.get(
+        "expected_workflow_status"
+    )
+
+    actual_workflow_status = result.get(
+        "workflow_status"
+    )
+
+    checks.append({
+        "check": "workflow_status",
+        "expected": expected_workflow_status,
+        "actual": actual_workflow_status,
+        "passed": (
+            expected_workflow_status is not None
+            and actual_workflow_status == expected_workflow_status
+        )
+    })
+
+    # Validate total tool-call count.
+    expected_tool_call_count = len(expected_tools)
+
+    actual_tool_call_count = result.get(
+        "tool_calls_count"
+    )
+
+    checks.append({
+        "check": "tool_calls_count",
+        "expected": expected_tool_call_count,
+        "actual": actual_tool_call_count,
+        "passed": (
+            actual_tool_call_count == expected_tool_call_count
+        )
+    })
 
     passed_checks = sum(
         1 for check in checks if check["passed"]
@@ -224,8 +404,8 @@ def evaluate_turn(question, expectations, conversation_history):
     return {
         "question": question,
         "answer": answer,
-        "workflow_status": result.get("workflow_status"),
-        "tool_calls_count": result.get("tool_calls_count"),
+        "workflow_status": actual_workflow_status,
+        "tool_calls_count": actual_tool_call_count,
         "checks": checks,
         "passed_checks": passed_checks,
         "total_checks": total_checks,
@@ -238,6 +418,7 @@ def evaluate_turn(question, expectations, conversation_history):
             conversation_history
         )
     }
+
 
 
 def evaluate_scenario(scenario):

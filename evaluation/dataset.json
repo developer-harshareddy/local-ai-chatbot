@@ -11,6 +11,7 @@
       "turns": [
         {
           "question": "Get account details for ACC1001",
+          "expected_workflow_status": "completed",
           "expected_tool_calls": [
             "get_account_summary"
           ],
@@ -34,6 +35,7 @@
       "turns": [
         {
           "question": "Check transaction status of TXN1002",
+          "expected_workflow_status": "completed",
           "expected_tool_calls": [
             "get_transaction_status"
           ],
@@ -57,6 +59,7 @@
       "turns": [
         {
           "question": "Show recent transactions for ACC1001",
+          "expected_workflow_status": "completed",
           "expected_tool_calls": [
             "get_recent_transactions"
           ],
@@ -80,6 +83,7 @@
       "turns": [
         {
           "question": "Get account details for ACC9999",
+          "expected_workflow_status": "completed",
           "expected_tool_calls": [
             "get_account_summary"
           ],
@@ -103,6 +107,7 @@
       "turns": [
         {
           "question": "Check transaction status of TXN9999",
+          "expected_workflow_status": "completed",
           "expected_tool_calls": [
             "get_transaction_status"
           ],
@@ -127,6 +132,7 @@
       "turns": [
         {
           "question": "What is my available account balance?",
+          "expected_workflow_status": "completed",
           "expected_tool_calls": [],
           "expected_statuses": [],
           "expected_answer_contains": [],
@@ -145,6 +151,7 @@
       "turns": [
         {
           "question": "Get account details and show recent transactions for ACC1001",
+          "expected_workflow_status": "completed",
           "expected_tool_calls": [
             "get_account_summary",
             "get_recent_transactions"
@@ -170,6 +177,7 @@
       "turns": [
         {
           "question": "Get account details for ACC1001",
+          "expected_workflow_status": "completed",
           "expected_tool_calls": [
             "get_account_summary"
           ],
@@ -184,6 +192,7 @@
         },
         {
           "question": "What is its available balance?",
+          "expected_workflow_status": "completed",
           "expected_tool_calls": [],
           "expected_statuses": [],
           "expected_answer_contains": [
@@ -202,6 +211,7 @@
       "turns": [
         {
           "question": "What is a savings account?",
+          "expected_workflow_status": "completed",
           "expected_tool_calls": [],
           "expected_statuses": [],
           "expected_answer_contains": [

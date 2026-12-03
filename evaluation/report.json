@@ -1,7 +1,7 @@
 {
     "dataset_name": "LocalAI FinTech Assistant Evaluation Dataset",
     "dataset_version": "1.0",
-    "evaluated_at": "2026-12-03T16:52:46.692275+00:00",
+    "evaluated_at": "2026-12-03T17:19:45.193285+00:00",
     "summary": {
         "total_scenarios": 9,
         "passed_scenarios": 9,
@@ -10,8 +10,8 @@
         "total_turns": 10,
         "passed_turns": 10,
         "failed_turns": 0,
-        "total_checks": 61,
-        "passed_checks": 61,
+        "total_checks": 81,
+        "passed_checks": 81,
         "failed_checks": 0,
         "check_pass_rate": 100.0
     },
@@ -69,10 +69,22 @@
                             "expected": "success",
                             "actual": "success",
                             "passed": true
+                        },
+                        {
+                            "check": "workflow_status",
+                            "expected": "completed",
+                            "actual": "completed",
+                            "passed": true
+                        },
+                        {
+                            "check": "tool_calls_count",
+                            "expected": 1,
+                            "actual": 1,
+                            "passed": true
                         }
                     ],
-                    "passed_checks": 7,
-                    "total_checks": 7,
+                    "passed_checks": 9,
+                    "total_checks": 9,
                     "passed": true
                 }
             ]
@@ -130,10 +142,22 @@
                             "expected": "success",
                             "actual": "success",
                             "passed": true
+                        },
+                        {
+                            "check": "workflow_status",
+                            "expected": "completed",
+                            "actual": "completed",
+                            "passed": true
+                        },
+                        {
+                            "check": "tool_calls_count",
+                            "expected": 1,
+                            "actual": 1,
+                            "passed": true
                         }
                     ],
-                    "passed_checks": 7,
-                    "total_checks": 7,
+                    "passed_checks": 9,
+                    "total_checks": 9,
                     "passed": true
                 }
             ]
@@ -191,10 +215,22 @@
                             "expected": "success",
                             "actual": "success",
                             "passed": true
+                        },
+                        {
+                            "check": "workflow_status",
+                            "expected": "completed",
+                            "actual": "completed",
+                            "passed": true
+                        },
+                        {
+                            "check": "tool_calls_count",
+                            "expected": 1,
+                            "actual": 1,
+                            "passed": true
                         }
                     ],
-                    "passed_checks": 7,
-                    "total_checks": 7,
+                    "passed_checks": 9,
+                    "total_checks": 9,
                     "passed": true
                 }
             ]
@@ -247,10 +283,22 @@
                             "expected": "failed",
                             "actual": "failed",
                             "passed": true
+                        },
+                        {
+                            "check": "workflow_status",
+                            "expected": "completed",
+                            "actual": "completed",
+                            "passed": true
+                        },
+                        {
+                            "check": "tool_calls_count",
+                            "expected": 1,
+                            "actual": 1,
+                            "passed": true
                         }
                     ],
-                    "passed_checks": 6,
-                    "total_checks": 6,
+                    "passed_checks": 8,
+                    "total_checks": 8,
                     "passed": true
                 }
             ]
@@ -308,10 +356,22 @@
                             "expected": "failed",
                             "actual": "failed",
                             "passed": true
+                        },
+                        {
+                            "check": "workflow_status",
+                            "expected": "completed",
+                            "actual": "completed",
+                            "passed": true
+                        },
+                        {
+                            "check": "tool_calls_count",
+                            "expected": 1,
+                            "actual": 1,
+                            "passed": true
                         }
                     ],
-                    "passed_checks": 7,
-                    "total_checks": 7,
+                    "passed_checks": 9,
+                    "total_checks": 9,
                     "passed": true
                 }
             ]
@@ -324,7 +384,7 @@
             "turns": [
                 {
                     "question": "What is my available account balance?",
-                    "answer": "To provide you with your available account balance, I will need to retrieve your account details. Could you please provide your account ID?",
+                    "answer": "To help you with that, I'll need your account ID. Could you please provide it?",
                     "workflow_status": "completed",
                     "tool_calls_count": 0,
                     "checks": [
@@ -348,10 +408,22 @@
                             "expected": "No tool executions",
                             "actual_count": 0,
                             "passed": true
+                        },
+                        {
+                            "check": "workflow_status",
+                            "expected": "completed",
+                            "actual": "completed",
+                            "passed": true
+                        },
+                        {
+                            "check": "tool_calls_count",
+                            "expected": 0,
+                            "actual": 0,
+                            "passed": true
                         }
                     ],
-                    "passed_checks": 4,
-                    "total_checks": 4,
+                    "passed_checks": 6,
+                    "total_checks": 6,
                     "passed": true
                 }
             ]
@@ -424,10 +496,22 @@
                             "expected": "success",
                             "actual": "success",
                             "passed": true
+                        },
+                        {
+                            "check": "workflow_status",
+                            "expected": "completed",
+                            "actual": "completed",
+                            "passed": true
+                        },
+                        {
+                            "check": "tool_calls_count",
+                            "expected": 2,
+                            "actual": 2,
+                            "passed": true
                         }
                     ],
-                    "passed_checks": 9,
-                    "total_checks": 9,
+                    "passed_checks": 11,
+                    "total_checks": 11,
                     "passed": true
                 }
             ]
@@ -475,15 +559,27 @@
                             "expected": "success",
                             "actual": "success",
                             "passed": true
+                        },
+                        {
+                            "check": "workflow_status",
+                            "expected": "completed",
+                            "actual": "completed",
+                            "passed": true
+                        },
+                        {
+                            "check": "tool_calls_count",
+                            "expected": 1,
+                            "actual": 1,
+                            "passed": true
                         }
                     ],
-                    "passed_checks": 5,
-                    "total_checks": 5,
+                    "passed_checks": 7,
+                    "total_checks": 7,
                     "passed": true
                 },
                 {
                     "question": "What is its available balance?",
-                    "answer": "The available balance for your account ACC1001 is ₹45,000.00.",
+                    "answer": "The account's available balance is ₹45,000.00.",
                     "workflow_status": "completed",
                     "tool_calls_count": 0,
                     "checks": [
@@ -502,10 +598,22 @@
                             "expected": "No tool executions",
                             "actual_count": 0,
                             "passed": true
+                        },
+                        {
+                            "check": "workflow_status",
+                            "expected": "completed",
+                            "actual": "completed",
+                            "passed": true
+                        },
+                        {
+                            "check": "tool_calls_count",
+                            "expected": 0,
+                            "actual": 0,
+                            "passed": true
                         }
                     ],
-                    "passed_checks": 3,
-                    "total_checks": 3,
+                    "passed_checks": 5,
+                    "total_checks": 5,
                     "passed": true
                 }
             ]
@@ -552,10 +660,22 @@
                             "expected": "No tool executions",
                             "actual_count": 0,
                             "passed": true
+                        },
+                        {
+                            "check": "workflow_status",
+                            "expected": "completed",
+                            "actual": "completed",
+                            "passed": true
+                        },
+                        {
+                            "check": "tool_calls_count",
+                            "expected": 0,
+                            "actual": 0,
+                            "passed": true
                         }
                     ],
-                    "passed_checks": 6,
-                    "total_checks": 6,
+                    "passed_checks": 8,
+                    "total_checks": 8,
                     "passed": true
                 }
             ]
