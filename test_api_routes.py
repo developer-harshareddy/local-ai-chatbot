@@ -10,8 +10,25 @@ from api.exceptions import SessionNotFoundError
 from api.routes import chat as chat_route
 from config import Settings
 from api.main import create_app
+from api.security import settings as security_settings
 
-client = TestClient(app)
+TEST_API_KEY = "test-api-key-for-automated-tests-123456"
+
+
+@pytest.fixture(autouse=True)
+def configure_test_api_key(monkeypatch):
+    monkeypatch.setattr(
+        security_settings,
+        "api_key",
+        TEST_API_KEY
+    )
+
+client = TestClient(
+    app,
+    headers={
+        "X-API-Key": TEST_API_KEY
+    }
+)
 
 
 def test_missing_session_returns_404(monkeypatch):
@@ -208,3 +225,46 @@ def test_successful_api_logs_do_not_include_session_id(
     assert str(generated_session_id) not in caplog.text
     assert "workflow_status=completed" in caplog.text
     assert "tool_calls_count=0" in caplog.text
+
+def test_chat_endpoint_rejects_missing_api_key():
+    unauthenticated_client = TestClient(app)
+
+    response = unauthenticated_client.post(
+        "/api/v1/chat",
+        json={
+            "message": "Get account details for ACC1001"
+        }
+    )
+
+    assert response.status_code == 401
+    assert response.json()["detail"] == "Missing API key."
+
+
+def test_chat_endpoint_rejects_invalid_api_key():
+    unauthenticated_client = TestClient(
+        app,
+        headers={
+            "X-API-Key": "incorrect-api-key"
+        }
+    )
+
+    response = unauthenticated_client.post(
+        "/api/v1/chat",
+        json={
+            "message": "Get account details for ACC1001"
+        }
+    )
+
+    assert response.status_code == 401
+    assert response.json()["detail"] == "Invalid API key."
+
+
+def test_health_endpoint_is_public():
+    unauthenticated_client = TestClient(app)
+
+    response = unauthenticated_client.get(
+        "/api/v1/health"
+    )
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "UP"

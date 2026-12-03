@@ -1,12 +1,12 @@
 
 import logging
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Depends
 
 from api.schemas import ChatRequest, ChatResponse
 from api.services.chat_service import process_chat
 from api.exceptions import SessionNotFoundError
-
+from api.security import verify_api_key
 
 logger = logging.getLogger(__name__)
 
@@ -20,7 +20,7 @@ router = APIRouter(
     "/chat",
     response_model=ChatResponse
 )
-def chat(request: ChatRequest):
+def chat(request: ChatRequest, authenticated: bool = Depends(verify_api_key)):
     """
     Submit a message to the Agentic FinTech Assistant.
     """

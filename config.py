@@ -19,6 +19,11 @@ class Settings:
             "development"
         ).strip().lower()
 
+        # API authentication.
+        self.api_key = os.getenv(
+            "API_KEY",
+            ""
+    ).strip()
         # Environment-dependent settings.
         self.debug = self.app_env == "development"
 
@@ -66,6 +71,10 @@ class Settings:
                 "APP_ENV must be development or production."
             )
 
+        if len(self.api_key) < 32:
+            raise ValueError(
+                "API_KEY must contain at least 32 characters."
+            )
         if not self.ollama_url.startswith(
             ("http://", "https://")
         ):

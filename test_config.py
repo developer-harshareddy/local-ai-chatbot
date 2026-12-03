@@ -203,3 +203,31 @@ def test_configure_logging_uses_info_level_in_production(
 
     assert root_logger.level == logging.INFO
     assert root_logger.getEffectiveLevel() == logging.INFO
+
+def test_api_key_must_be_at_least_32_characters(monkeypatch):
+    monkeypatch.setenv("API_KEY", "short-key")
+
+    with pytest.raises(
+        ValueError,
+        match="API_KEY must contain at least 32 characters"
+    ):
+        Settings()
+
+
+def test_api_key_cannot_be_empty(monkeypatch):
+    monkeypatch.setenv("API_KEY", "")
+
+    with pytest.raises(
+        ValueError,
+        match="API_KEY must contain at least 32 characters"
+    ):
+        Settings()
+
+
+def test_valid_api_key_is_accepted(monkeypatch):
+    test_api_key = "test-api-key-for-automated-tests-123456"
+    monkeypatch.setenv("API_KEY", test_api_key)
+
+    app_settings = Settings()
+
+    assert app_settings.api_key == test_api_key
