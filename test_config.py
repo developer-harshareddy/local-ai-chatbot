@@ -231,3 +231,30 @@ def test_valid_api_key_is_accepted(monkeypatch):
     app_settings = Settings()
 
     assert app_settings.api_key == test_api_key
+
+def test_valid_chat_rate_limit_is_accepted(monkeypatch):
+    monkeypatch.setenv("CHAT_RATE_LIMIT", "20/minute")
+
+    app_settings = Settings()
+
+    assert app_settings.chat_rate_limit == "20/minute"
+
+
+def test_zero_chat_rate_limit_is_rejected(monkeypatch):
+    monkeypatch.setenv("CHAT_RATE_LIMIT", "0/minute")
+
+    with pytest.raises(
+        ValueError,
+        match="CHAT_RATE_LIMIT"
+    ):
+        Settings()
+
+
+def test_invalid_chat_rate_limit_format_is_rejected(monkeypatch):
+    monkeypatch.setenv("CHAT_RATE_LIMIT", "10/month")
+
+    with pytest.raises(
+        ValueError,
+        match="CHAT_RATE_LIMIT"
+    ):
+        Settings()

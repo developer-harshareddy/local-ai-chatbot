@@ -1,6 +1,6 @@
 
 import os
-
+import re
 from dotenv import load_dotenv
 
 
@@ -23,7 +23,12 @@ class Settings:
         self.api_key = os.getenv(
             "API_KEY",
             ""
-    ).strip()
+        ).strip()
+        # API rate limiting.
+        self.chat_rate_limit = os.getenv(
+            "CHAT_RATE_LIMIT",
+            "10/minute"
+        ).strip()
         # Environment-dependent settings.
         self.debug = self.app_env == "development"
 
@@ -74,6 +79,19 @@ class Settings:
         if len(self.api_key) < 32:
             raise ValueError(
                 "API_KEY must contain at least 32 characters."
+            )
+        rate_limit_match = re.fullmatch(
+            r"(\d+)/(second|minute|hour|day)",
+            self.chat_rate_limit
+        )
+
+        if (
+            rate_limit_match is None
+            or int(rate_limit_match.group(1)) <= 0
+        ):
+            raise ValueError(
+                "CHAT_RATE_LIMIT must use a positive request count "
+                "and a supported period, such as 10/minute."
             )
         if not self.ollama_url.startswith(
             ("http://", "https://")

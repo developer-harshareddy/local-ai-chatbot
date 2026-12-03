@@ -1,7 +1,10 @@
 
 import logging
 
-from fastapi import APIRouter, HTTPException, Depends
+from fastapi import APIRouter, HTTPException, Request, Security
+
+from api.rate_limiter import limiter
+from config import settings
 
 from api.schemas import ChatRequest, ChatResponse
 from api.services.chat_service import process_chat
@@ -20,7 +23,12 @@ router = APIRouter(
     "/chat",
     response_model=ChatResponse
 )
-def chat(request: ChatRequest, authenticated: bool = Depends(verify_api_key)):
+@limiter.limit(settings.chat_rate_limit)
+def chat(
+    request: Request,
+    chat_request: ChatRequest,
+    authenticated: bool = Security(verify_api_key)
+):
     """
     Submit a message to the Agentic FinTech Assistant.
     """
@@ -30,8 +38,8 @@ def chat(request: ChatRequest, authenticated: bool = Depends(verify_api_key)):
     try:
 
         result = process_chat(
-            message=request.message,
-            session_id=request.session_id
+            message=chat_request.message,
+            session_id=chat_request.session_id
         )
 
         logger.info(

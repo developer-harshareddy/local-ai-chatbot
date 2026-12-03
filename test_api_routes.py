@@ -11,17 +11,27 @@ from api.routes import chat as chat_route
 from config import Settings
 from api.main import create_app
 from api.security import settings as security_settings
+from api.rate_limiter import limiter
 
 TEST_API_KEY = "test-api-key-for-automated-tests-123456"
 
 
 @pytest.fixture(autouse=True)
 def configure_test_api_key(monkeypatch):
+
     monkeypatch.setattr(
         security_settings,
         "api_key",
         TEST_API_KEY
     )
+
+    # Clear rate-limit counters before each test.
+    limiter.reset()
+
+    yield
+
+    # Clear rate-limit counters after each test.
+    limiter.reset()
 
 client = TestClient(
     app,
@@ -268,3 +278,46 @@ def test_health_endpoint_is_public():
 
     assert response.status_code == 200
     assert response.json()["status"] == "UP"
+
+def test_chat_endpoint_enforces_rate_limit(monkeypatch):
+
+    def mock_process_chat(message, session_id):
+        return {
+            "session_id": uuid4(),
+            "answer": "Your account is active.",
+            "workflow_status": "completed",
+            "tool_calls_count": 0
+        }
+
+    monkeypatch.setattr(
+        chat_route,
+        "process_chat",
+        mock_process_chat
+    )
+
+    # Send ten requests within the configured limit.
+    for request_number in range(10):
+
+        response = client.post(
+            "/api/v1/chat",
+            json={
+                "message": f"Test request {request_number}"
+            }
+        )
+
+        assert response.status_code == 200, (
+            f"Request {request_number + 1} "
+            f"unexpectedly returned {response.status_code}"
+        )
+
+    # The eleventh request must be rejected.
+    response = client.post(
+        "/api/v1/chat",
+        json={
+            "message": "This request should exceed the limit"
+        }
+    )
+
+    assert response.status_code == 429
+
+    assert "rate limit" in response.text.lower()

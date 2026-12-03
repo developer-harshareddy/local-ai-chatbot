@@ -6,7 +6,10 @@ from fastapi import FastAPI
 from config import Settings, settings
 from api.routes import health, chat
 from api.logging_config import configure_logging
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
 
+from api.rate_limiter import limiter
 
 # Configure application-wide logging.
 configure_logging(settings)
@@ -46,6 +49,13 @@ def create_app(app_settings: Settings) -> FastAPI:
             if app_settings.api_docs_enabled
             else None
         )
+    )
+    # Register rate limiting.
+    application.state.limiter = limiter
+
+    application.add_exception_handler(
+        RateLimitExceeded,
+        _rate_limit_exceeded_handler
     )
 
     # Register API routers.
