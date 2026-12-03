@@ -62,9 +62,9 @@ def ingest_banking_knowledge():
 
         topic_chunks = chunk_text(
             topic_content,
-            chunk_size=500,
-            overlap=80
-        )
+            chunk_size=1000,
+            overlap=100
+            )
 
         for chunk_index, content in enumerate(
             topic_chunks,
