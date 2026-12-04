@@ -117,6 +117,68 @@ def test_invalid_session_id_returns_422():
     assert response.status_code == 422
 
 
+def test_chat_message_at_max_length_is_accepted(monkeypatch):
+    captured = {}
+
+    def mock_process_chat(message, session_id):
+        captured["message"] = message
+
+        return {
+            "session_id": uuid4(),
+            "answer": "Message accepted.",
+            "workflow_status": "completed",
+            "tool_calls_count": 0
+        }
+
+    monkeypatch.setattr(
+        chat_route,
+        "process_chat",
+        mock_process_chat
+    )
+
+    message = "A" * 5000
+
+    response = client.post(
+        "/api/v1/chat",
+        json={"message": message}
+    )
+
+    assert response.status_code == 200
+    assert captured["message"] == message
+    assert len(captured["message"]) == 5000
+
+
+def test_chat_message_over_max_length_returns_422(monkeypatch):
+    process_chat_called = False
+
+    def mock_process_chat(message, session_id):
+        nonlocal process_chat_called
+        process_chat_called = True
+
+        return {
+            "session_id": uuid4(),
+            "answer": "Message accepted.",
+            "workflow_status": "completed",
+            "tool_calls_count": 0
+        }
+
+    monkeypatch.setattr(
+        chat_route,
+        "process_chat",
+        mock_process_chat
+    )
+
+    message = "A" * 5001
+
+    response = client.post(
+        "/api/v1/chat",
+        json={"message": message}
+    )
+
+    assert response.status_code == 422
+    assert process_chat_called is False
+
+
 def test_development_api_documentation_routes_are_enabled(monkeypatch):
 
     monkeypatch.setenv("APP_ENV", "development")
@@ -321,3 +383,110 @@ def test_chat_endpoint_enforces_rate_limit(monkeypatch):
     assert response.status_code == 429
 
     assert "rate limit" in response.text.lower()
+
+
+def test_oversized_request_body_returns_413(monkeypatch):
+    monkeypatch.setenv(
+        "MAX_REQUEST_BODY_BYTES",
+        "100"
+    )
+
+    test_app = create_app(Settings())
+
+    payload = (
+        b'{"message":"'
+        + b"A" * 200
+        + b'"}'
+    )
+
+    with TestClient(
+        test_app,
+        headers={"X-API-Key": TEST_API_KEY}
+    ) as test_client:
+
+        response = test_client.post(
+            "/api/v1/chat",
+            content=payload,
+            headers={"Content-Type": "application/json"}
+        )
+
+    assert response.status_code == 413
+    assert response.json()["detail"] == "Request body too large."
+
+
+def test_chunked_request_without_content_length_returns_413(
+    monkeypatch
+):
+    monkeypatch.setenv(
+        "MAX_REQUEST_BODY_BYTES",
+        "100"
+    )
+
+    test_app = create_app(Settings())
+
+    body_chunks = iter([
+        b'{"message":"',
+        b"A" * 100,
+        b'"}'
+    ])
+
+    with TestClient(
+        test_app,
+        headers={"X-API-Key": TEST_API_KEY}
+    ) as test_client:
+
+        response = test_client.post(
+            "/api/v1/chat",
+            content=body_chunks,
+            headers={"Content-Type": "application/json"}
+        )
+
+    assert response.status_code == 413
+    assert response.json()["detail"] == "Request body too large."
+
+
+def test_request_body_within_limit_is_accepted(monkeypatch):
+    monkeypatch.setenv(
+        "MAX_REQUEST_BODY_BYTES",
+        "100"
+    )
+
+    def mock_process_chat(message, session_id):
+        return {
+            "session_id": uuid4(),
+            "answer": "Request accepted.",
+            "workflow_status": "completed",
+            "tool_calls_count": 0
+        }
+
+    monkeypatch.setattr(
+        chat_route,
+        "process_chat",
+        mock_process_chat
+    )
+
+    test_app = create_app(Settings())
+
+    with TestClient(
+        test_app,
+        headers={"X-API-Key": TEST_API_KEY}
+    ) as test_client:
+
+        response = test_client.post(
+            "/api/v1/chat",
+            json={"message": "Hello"}
+        )
+
+    assert response.status_code == 200
+    assert response.json()["answer"] == "Request accepted."
+
+def test_chat_rejects_unexpected_request_fields():
+    response = client.post(
+        "/api/v1/chat",
+        json={
+            "message": "Hello",
+            "unexpected_field": "not allowed"
+        }
+    )
+
+    assert response.status_code == 422

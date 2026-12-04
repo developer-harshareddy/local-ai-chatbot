@@ -8,7 +8,7 @@ from api.routes import health, chat
 from api.logging_config import configure_logging
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
-
+from api.request_size_limit import RequestSizeLimitMiddleware
 from api.rate_limiter import limiter
 
 # Configure application-wide logging.
@@ -49,6 +49,11 @@ def create_app(app_settings: Settings) -> FastAPI:
             if app_settings.api_docs_enabled
             else None
         )
+    )
+    # Enforce the maximum HTTP request body size.
+    application.add_middleware(
+        RequestSizeLimitMiddleware,
+        max_request_body_bytes=app_settings.max_request_body_bytes
     )
     # Register rate limiting.
     application.state.limiter = limiter

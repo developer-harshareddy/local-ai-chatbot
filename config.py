@@ -29,6 +29,13 @@ class Settings:
             "CHAT_RATE_LIMIT",
             "10/minute"
         ).strip()
+        # API request body size limit (1 MiB by default).
+        self.max_request_body_bytes = int(
+            os.getenv(
+                "MAX_REQUEST_BODY_BYTES",
+                "1048576"
+            )
+        )
         # Environment-dependent settings.
         self.debug = self.app_env == "development"
 
@@ -92,6 +99,10 @@ class Settings:
             raise ValueError(
                 "CHAT_RATE_LIMIT must use a positive request count "
                 "and a supported period, such as 10/minute."
+            )
+        if self.max_request_body_bytes <= 0:
+            raise ValueError(
+                "MAX_REQUEST_BODY_BYTES must be greater than zero."
             )
         if not self.ollama_url.startswith(
             ("http://", "https://")

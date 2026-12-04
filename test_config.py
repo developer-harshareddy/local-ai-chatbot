@@ -16,7 +16,8 @@ def test_default_configuration(monkeypatch):
         "OLLAMA_CONNECT_TIMEOUT",
         "OLLAMA_READ_TIMEOUT",
         "OLLAMA_MAX_RETRIES",
-        "OLLAMA_RETRY_DELAY_SECONDS"
+        "OLLAMA_RETRY_DELAY_SECONDS",
+        "MAX_REQUEST_BODY_BYTES"
     ):
         monkeypatch.delenv(variable, raising=False)
 
@@ -30,7 +31,7 @@ def test_default_configuration(monkeypatch):
     assert settings.read_timeout == 300
     assert settings.max_retries == 2
     assert settings.retry_delay_seconds == 2
-
+    assert settings.max_request_body_bytes == 1048576
 
 def test_environment_variables_override_defaults(monkeypatch):
 
@@ -257,4 +258,50 @@ def test_invalid_chat_rate_limit_format_is_rejected(monkeypatch):
         ValueError,
         match="CHAT_RATE_LIMIT"
     ):
+        Settings()
+
+
+def test_custom_max_request_body_size_is_accepted(monkeypatch):
+    monkeypatch.setenv(
+        "MAX_REQUEST_BODY_BYTES",
+        "2097152"
+    )
+
+    app_settings = Settings()
+
+    assert app_settings.max_request_body_bytes == 2097152
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "0",
+        "-1"
+    ]
+)
+def test_invalid_max_request_body_size_is_rejected(
+    monkeypatch,
+    value
+):
+    monkeypatch.setenv(
+        "MAX_REQUEST_BODY_BYTES",
+        value
+    )
+
+    with pytest.raises(
+        ValueError,
+        match="MAX_REQUEST_BODY_BYTES"
+    ):
+        Settings()
+
+
+def test_non_numeric_max_request_body_size_is_rejected(
+    monkeypatch
+):
+    monkeypatch.setenv(
+        "MAX_REQUEST_BODY_BYTES",
+        "invalid"
+    )
+
+    with pytest.raises(ValueError):
         Settings()
