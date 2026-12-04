@@ -17,7 +17,8 @@ def test_default_configuration(monkeypatch):
         "OLLAMA_READ_TIMEOUT",
         "OLLAMA_MAX_RETRIES",
         "OLLAMA_RETRY_DELAY_SECONDS",
-        "MAX_REQUEST_BODY_BYTES"
+        "MAX_REQUEST_BODY_BYTES",
+        "CORS_ALLOWED_ORIGINS"
     ):
         monkeypatch.delenv(variable, raising=False)
 
@@ -32,6 +33,9 @@ def test_default_configuration(monkeypatch):
     assert settings.max_retries == 2
     assert settings.retry_delay_seconds == 2
     assert settings.max_request_body_bytes == 1048576
+    assert settings.cors_allowed_origins == [
+        "http://localhost:8501"
+    ]
 
 def test_environment_variables_override_defaults(monkeypatch):
 
@@ -140,6 +144,14 @@ def test_default_environment_is_development(monkeypatch):
 def test_production_environment_disables_debug_and_docs(monkeypatch):
 
     monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.setenv(
+        "CORS_ALLOWED_ORIGINS",
+        "https://example.com"
+    )
+    monkeypatch.setenv(
+        "TRUSTED_HOSTS",
+        "api.example.com"
+    )
 
     settings = Settings()
 
@@ -192,7 +204,14 @@ def test_configure_logging_uses_info_level_in_production(
     monkeypatch
 ):
     monkeypatch.setenv("APP_ENV", "production")
-
+    monkeypatch.setenv(
+        "CORS_ALLOWED_ORIGINS",
+        "https://example.com"
+    )
+    monkeypatch.setenv(
+        "TRUSTED_HOSTS",
+        "api.example.com"
+    )
     root_logger = logging.getLogger()
 
     # Restore the original root logger level after this test.
@@ -305,3 +324,124 @@ def test_non_numeric_max_request_body_size_is_rejected(
 
     with pytest.raises(ValueError):
         Settings()
+
+
+def test_multiple_cors_origins_are_accepted(monkeypatch):
+    monkeypatch.setenv(
+        "CORS_ALLOWED_ORIGINS",
+        "http://localhost:8501,https://example.com"
+    )
+
+    app_settings = Settings()
+
+    assert app_settings.cors_allowed_origins == [
+        "http://localhost:8501",
+        "https://example.com"
+    ]
+
+
+def test_empty_cors_origins_are_rejected(monkeypatch):
+    monkeypatch.setenv("CORS_ALLOWED_ORIGINS", "")
+
+    with pytest.raises(
+        ValueError,
+        match="CORS_ALLOWED_ORIGINS"
+    ):
+        Settings()
+
+
+@pytest.mark.parametrize(
+    "origin",
+    [
+        "*",
+        "localhost:8501",
+        "ftp://localhost:8501",
+        "http://localhost:8501/"
+    ]
+)
+def test_invalid_cors_origins_are_rejected(
+    monkeypatch,
+    origin
+):
+    monkeypatch.setenv(
+        "CORS_ALLOWED_ORIGINS",
+        origin
+    )
+
+    with pytest.raises(
+        ValueError,
+        match="CORS"
+    ):
+        Settings()
+
+def test_production_requires_explicit_cors_origins(monkeypatch):
+    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.delenv("CORS_ALLOWED_ORIGINS", raising=False)
+    monkeypatch.setenv(
+        "TRUSTED_HOSTS",
+        "api.example.com"
+    )
+
+    with pytest.raises(
+        ValueError,
+        match="CORS_ALLOWED_ORIGINS must be explicitly configured"
+    ):
+        Settings()
+
+
+def test_production_requires_explicit_trusted_hosts(monkeypatch):
+    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.setenv(
+        "CORS_ALLOWED_ORIGINS",
+        "https://example.com"
+    )
+    monkeypatch.delenv("TRUSTED_HOSTS", raising=False)
+
+    with pytest.raises(
+        ValueError,
+        match="TRUSTED_HOSTS must be explicitly configured"
+    ):
+        Settings()
+
+
+def test_production_rejects_http_cors_origins(monkeypatch):
+    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.setenv(
+        "CORS_ALLOWED_ORIGINS",
+        "http://example.com"
+    )
+    monkeypatch.setenv(
+        "TRUSTED_HOSTS",
+        "api.example.com"
+    )
+
+    with pytest.raises(
+        ValueError,
+        match="Production CORS origins must use HTTPS"
+    ):
+        Settings()
+
+
+def test_production_accepts_https_cors_and_explicit_hosts(monkeypatch):
+    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.setenv(
+        "CORS_ALLOWED_ORIGINS",
+        "https://example.com,https://app.example.com"
+    )
+    monkeypatch.setenv(
+        "TRUSTED_HOSTS",
+        "api.example.com,example.com"
+    )
+
+    settings = Settings()
+
+    assert settings.cors_allowed_origins == [
+        "https://example.com",
+        "https://app.example.com"
+    ]
+    assert settings.trusted_hosts == [
+        "api.example.com",
+        "example.com"
+    ]
+    assert settings.debug is False
+    assert settings.api_docs_enabled is False

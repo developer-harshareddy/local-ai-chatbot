@@ -36,6 +36,37 @@ class Settings:
                 "1048576"
             )
         )
+
+        # CORS configuration.
+        default_cors_origins = (
+            "http://localhost:8501"
+            if self.app_env == "development"
+            else ""
+        )
+
+        self.cors_allowed_origins = [
+            origin.strip()
+            for origin in os.getenv(
+                "CORS_ALLOWED_ORIGINS",
+                default_cors_origins
+            ).split(",")
+            if origin.strip()
+        ]
+        # Trusted host configuration.
+        default_trusted_hosts = (
+            "localhost,127.0.0.1,testserver"
+            if self.app_env == "development"
+            else ""
+        )
+
+        self.trusted_hosts = [
+            host.strip()
+            for host in os.getenv(
+                "TRUSTED_HOSTS",
+                default_trusted_hosts
+            ).split(",")
+            if host.strip()
+        ]
         # Environment-dependent settings.
         self.debug = self.app_env == "development"
 
@@ -82,7 +113,20 @@ class Settings:
             raise ValueError(
                 "APP_ENV must be development or production."
             )
+        # Production must explicitly configure CORS and trusted hosts.
+        if self.app_env == "production":
 
+            if not os.getenv("CORS_ALLOWED_ORIGINS", "").strip():
+                raise ValueError(
+                    "CORS_ALLOWED_ORIGINS must be explicitly "
+                    "configured in production."
+                )
+
+            if not os.getenv("TRUSTED_HOSTS", "").strip():
+                raise ValueError(
+                    "TRUSTED_HOSTS must be explicitly "
+                    "configured in production."
+                )
         if len(self.api_key) < 32:
             raise ValueError(
                 "API_KEY must contain at least 32 characters."
@@ -104,6 +148,52 @@ class Settings:
             raise ValueError(
                 "MAX_REQUEST_BODY_BYTES must be greater than zero."
             )
+
+        if not self.cors_allowed_origins:
+            raise ValueError(
+                "CORS_ALLOWED_ORIGINS must contain "
+                "at least one allowed origin."
+            )
+
+        for origin in self.cors_allowed_origins:
+
+            if origin == "*":
+                raise ValueError(
+                    "Wildcard CORS origins are not allowed."
+                )
+
+            if not origin.startswith(
+                ("http://", "https://")
+            ):
+                raise ValueError(
+                    "Each CORS origin must start with "
+                    "http:// or https://."
+                )
+
+            if origin.endswith("/"):
+                raise ValueError(
+                    "CORS origins must not end with a slash."
+                )
+
+        if not self.trusted_hosts:
+            raise ValueError(
+                "TRUSTED_HOSTS must contain "
+                "at least one allowed host."
+            )
+
+        for host in self.trusted_hosts:
+            if host == "*":
+                raise ValueError(
+                    "Wildcard trusted hosts are not allowed."
+                )
+        if self.app_env == "production":
+            if any(
+                origin.startswith("http://")
+                for origin in self.cors_allowed_origins
+            ):
+                raise ValueError(
+                    "Production CORS origins must use HTTPS."
+                )
         if not self.ollama_url.startswith(
             ("http://", "https://")
         ):

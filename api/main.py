@@ -10,6 +10,9 @@ from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from api.request_size_limit import RequestSizeLimitMiddleware
 from api.rate_limiter import limiter
+from fastapi.middleware.cors import CORSMiddleware
+from api.security_headers import SecurityHeadersMiddleware
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 # Configure application-wide logging.
 configure_logging(settings)
@@ -54,6 +57,26 @@ def create_app(app_settings: Settings) -> FastAPI:
     application.add_middleware(
         RequestSizeLimitMiddleware,
         max_request_body_bytes=app_settings.max_request_body_bytes
+    )
+    # Configure Cross-Origin Resource Sharing (CORS).
+    application.add_middleware(
+        CORSMiddleware,
+        allow_origins=app_settings.cors_allowed_origins,
+        allow_credentials=False,
+        allow_methods=["GET", "POST"],
+        allow_headers=[
+            "Content-Type",
+            "X-API-Key"
+        ]
+    )
+    # Add security headers to HTTP responses.
+    application.add_middleware(
+        SecurityHeadersMiddleware
+    )
+    # Validate incoming HTTP Host headers.
+    application.add_middleware(
+        TrustedHostMiddleware,
+        allowed_hosts=app_settings.trusted_hosts
     )
     # Register rate limiting.
     application.state.limiter = limiter

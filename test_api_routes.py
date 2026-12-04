@@ -196,6 +196,14 @@ def test_development_api_documentation_routes_are_enabled(monkeypatch):
 def test_production_api_documentation_routes_are_disabled(monkeypatch):
 
     monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.setenv(
+        "CORS_ALLOWED_ORIGINS",
+        "https://example.com"
+    )
+    monkeypatch.setenv(
+    "TRUSTED_HOSTS",
+    "api.example.com,testserver"
+    )
 
     app_settings = Settings()
     test_app = create_app(app_settings)
@@ -490,3 +498,113 @@ def test_chat_rejects_unexpected_request_fields():
     )
 
     assert response.status_code == 422
+
+
+def test_cors_allows_configured_origin():
+    response = client.get(
+        "/api/v1/health",
+        headers={
+            "Origin": "http://localhost:8501"
+        }
+    )
+
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == (
+        "http://localhost:8501"
+    )
+
+
+def test_cors_does_not_allow_unconfigured_origin():
+    response = client.get(
+        "/api/v1/health",
+        headers={
+            "Origin": "http://malicious-example.com"
+        }
+    )
+
+    assert response.status_code == 200
+    assert "access-control-allow-origin" not in response.headers
+
+
+def test_cors_preflight_request_allows_configured_origin():
+    response = client.options(
+        "/api/v1/chat",
+        headers={
+            "Origin": "http://localhost:8501",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": (
+                "content-type,x-api-key"
+            )
+        }
+    )
+
+    assert response.status_code == 200
+
+    assert response.headers["access-control-allow-origin"] == (
+        "http://localhost:8501"
+    )
+
+    assert "POST" in response.headers[
+        "access-control-allow-methods"
+    ]
+
+    allowed_headers = response.headers[
+        "access-control-allow-headers"
+    ].lower()
+
+    assert "content-type" in allowed_headers
+    assert "x-api-key" in allowed_headers
+
+
+def test_security_headers_are_present_on_health_response():
+    response = client.get("/api/v1/health")
+
+    assert response.status_code == 200
+
+    assert response.headers["x-content-type-options"] == "nosniff"
+
+    assert response.headers["x-frame-options"] == "DENY"
+
+    assert response.headers["referrer-policy"] == (
+        "strict-origin-when-cross-origin"
+    )
+
+    assert response.headers["permissions-policy"] == (
+        "camera=(), microphone=(), geolocation=()"
+    )
+
+
+def test_security_headers_are_present_on_error_response():
+    unauthenticated_client = TestClient(app)
+
+    response = unauthenticated_client.post(
+        "/api/v1/chat",
+        json={"message": "Hello"}
+    )
+
+    assert response.status_code == 401
+
+    assert response.headers["x-content-type-options"] == "nosniff"
+    assert response.headers["x-frame-options"] == "DENY"
+    assert response.headers["referrer-policy"] == (
+        "strict-origin-when-cross-origin"
+    )
+    assert response.headers["permissions-policy"] == (
+        "camera=(), microphone=(), geolocation=()"
+    )
+def test_trusted_host_allows_configured_host():
+    response = client.get(
+        "/api/v1/health",
+        headers={"Host": "localhost"}
+    )
+
+    assert response.status_code == 200
+
+
+def test_trusted_host_rejects_unconfigured_host():
+    response = client.get(
+        "/api/v1/health",
+        headers={"Host": "malicious.example.com"}
+    )
+
+    assert response.status_code == 400
