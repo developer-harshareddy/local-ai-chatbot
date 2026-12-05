@@ -811,3 +811,18 @@ def test_application_lifespan_logs_startup_and_shutdown(caplog):
             assert "Application startup complete" in caplog.text
 
         assert "Application shutdown complete" in caplog.text
+
+
+def test_api_v1_routes_are_registered():
+
+    openapi_schema = app.openapi()
+
+    paths = openapi_schema["paths"]
+
+    assert "/api/v1/health" in paths
+    assert "/api/v1/ready" in paths
+    assert "/api/v1/chat" in paths
+
+    assert "get" in paths["/api/v1/health"]
+    assert "get" in paths["/api/v1/ready"]
+    assert "post" in paths["/api/v1/chat"]
