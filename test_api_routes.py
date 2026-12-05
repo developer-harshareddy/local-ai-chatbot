@@ -800,3 +800,14 @@ def test_ollama_readiness_check_handles_connection_failure(
     result = health_route.check_ollama()
 
     assert result == "DOWN"
+
+def test_application_lifespan_logs_startup_and_shutdown(caplog):
+
+    test_app = create_app(Settings())
+
+    with caplog.at_level("INFO"):
+
+        with TestClient(test_app):
+            assert "Application startup complete" in caplog.text
+
+        assert "Application shutdown complete" in caplog.text

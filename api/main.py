@@ -1,6 +1,6 @@
 
 import logging
-
+from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from config import Settings, settings
@@ -19,6 +19,17 @@ configure_logging(settings)
 
 logger = logging.getLogger(__name__)
 
+@asynccontextmanager
+async def lifespan(application: FastAPI):
+    """
+    Manage application startup and shutdown events.
+    """
+
+    logger.info("Application startup complete")
+
+    yield
+
+    logger.info("Application shutdown complete")
 
 def create_app(app_settings: Settings) -> FastAPI:
     """
@@ -34,7 +45,7 @@ def create_app(app_settings: Settings) -> FastAPI:
         version="1.0.0",
 
         debug=app_settings.debug,
-
+        lifespan=lifespan,
         docs_url=(
             "/docs"
             if app_settings.api_docs_enabled
