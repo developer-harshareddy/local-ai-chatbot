@@ -12,6 +12,8 @@ from config import Settings
 from api.main import create_app
 from api.security import settings as security_settings
 from api.rate_limiter import limiter
+from api.routes import health as health_route
+from unittest.mock import MagicMock
 
 TEST_API_KEY = "test-api-key-for-automated-tests-123456"
 
@@ -349,6 +351,99 @@ def test_health_endpoint_is_public():
     assert response.status_code == 200
     assert response.json()["status"] == "UP"
 
+
+def test_readiness_endpoint_returns_ready_when_dependencies_are_up(
+    monkeypatch
+):
+    monkeypatch.setattr(
+        health_route,
+        "check_database",
+        lambda: "UP"
+    )
+    monkeypatch.setattr(
+        health_route,
+        "check_ollama",
+        lambda: "UP"
+    )
+
+    unauthenticated_client = TestClient(app)
+
+    response = unauthenticated_client.get("/api/v1/ready")
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "READY"
+    assert response.json()["dependencies"] == {
+        "database": "UP",
+        "ollama": "UP"
+    }
+
+
+def test_readiness_endpoint_returns_503_when_database_is_down(
+    monkeypatch
+):
+    monkeypatch.setattr(
+        health_route,
+        "check_database",
+        lambda: "DOWN"
+    )
+    monkeypatch.setattr(
+        health_route,
+        "check_ollama",
+        lambda: "UP"
+    )
+
+    response = TestClient(app).get("/api/v1/ready")
+
+    assert response.status_code == 503
+    assert response.json()["status"] == "NOT_READY"
+    assert response.json()["dependencies"]["database"] == "DOWN"
+
+
+def test_readiness_endpoint_returns_503_when_ollama_is_down(
+    monkeypatch
+):
+    monkeypatch.setattr(
+        health_route,
+        "check_database",
+        lambda: "UP"
+    )
+    monkeypatch.setattr(
+        health_route,
+        "check_ollama",
+        lambda: "DOWN"
+    )
+
+    response = TestClient(app).get("/api/v1/ready")
+
+    assert response.status_code == 503
+    assert response.json()["status"] == "NOT_READY"
+    assert response.json()["dependencies"]["ollama"] == "DOWN"
+
+
+def test_readiness_endpoint_returns_503_when_all_dependencies_are_down(
+    monkeypatch
+):
+    monkeypatch.setattr(
+        health_route,
+        "check_database",
+        lambda: "DOWN"
+    )
+    monkeypatch.setattr(
+        health_route,
+        "check_ollama",
+        lambda: "DOWN"
+    )
+
+    response = TestClient(app).get("/api/v1/ready")
+
+    assert response.status_code == 503
+    assert response.json()["status"] == "NOT_READY"
+    assert response.json()["dependencies"] == {
+        "database": "DOWN",
+        "ollama": "DOWN"
+    }
+
+
 def test_chat_endpoint_enforces_rate_limit(monkeypatch):
 
     def mock_process_chat(message, session_id):
@@ -574,6 +669,36 @@ def test_security_headers_are_present_on_health_response():
     )
 
 
+def test_security_headers_are_present_on_readiness_response(
+    monkeypatch
+):
+    monkeypatch.setattr(
+        health_route,
+        "check_database",
+        lambda: "UP"
+    )
+    monkeypatch.setattr(
+        health_route,
+        "check_ollama",
+        lambda: "UP"
+    )
+
+    response = client.get("/api/v1/ready")
+
+    assert response.status_code == 200
+
+    assert response.headers["x-content-type-options"] == "nosniff"
+    assert response.headers["x-frame-options"] == "DENY"
+
+    assert response.headers["referrer-policy"] == (
+        "strict-origin-when-cross-origin"
+    )
+
+    assert response.headers["permissions-policy"] == (
+        "camera=(), microphone=(), geolocation=()"
+    )
+
+
 def test_security_headers_are_present_on_error_response():
     unauthenticated_client = TestClient(app)
 
@@ -608,3 +733,70 @@ def test_trusted_host_rejects_unconfigured_host():
     )
 
     assert response.status_code == 400
+
+
+def test_database_readiness_check_succeeds(monkeypatch):
+    connection = MagicMock()
+    connection.__enter__.return_value = connection
+
+    monkeypatch.setattr(
+        health_route,
+        "get_connection",
+        lambda: connection
+    )
+
+    result = health_route.check_database()
+
+    assert result == "UP"
+    connection.execute.assert_called_once_with("SELECT 1")
+
+
+def test_database_readiness_check_handles_connection_failure(
+    monkeypatch
+):
+    def mock_get_connection():
+        raise RuntimeError("Database unavailable")
+
+    monkeypatch.setattr(
+        health_route,
+        "get_connection",
+        mock_get_connection
+    )
+
+    result = health_route.check_database()
+
+    assert result == "DOWN"
+
+
+def test_ollama_readiness_check_succeeds(monkeypatch):
+    mock_response = MagicMock()
+
+    monkeypatch.setattr(
+        health_route.requests,
+        "get",
+        lambda url, timeout: mock_response
+    )
+
+    result = health_route.check_ollama()
+
+    assert result == "UP"
+    mock_response.raise_for_status.assert_called_once()
+
+
+def test_ollama_readiness_check_handles_connection_failure(
+    monkeypatch
+):
+    def mock_get(url, timeout):
+        raise health_route.requests.ConnectionError(
+            "Ollama unavailable"
+        )
+
+    monkeypatch.setattr(
+        health_route.requests,
+        "get",
+        mock_get
+    )
+
+    result = health_route.check_ollama()
+
+    assert result == "DOWN"
