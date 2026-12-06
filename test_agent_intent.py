@@ -10,6 +10,7 @@ from agent.agent_runner import run_fintech_agent
         ("What is a savings account?", 0),
         ("Get account details for ACC1001", 1),
         ("Show recent transactions for ACC1001", 1),
+        ("Show my account balance for ACC1001", 1),
         ("Check transaction status of TXN1002", 1),
     ]
 )

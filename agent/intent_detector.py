@@ -72,11 +72,16 @@ def detect_financial_intent(question):
 
     # 3. Account summary intent.
     account_summary_patterns = [
-        r"\baccount details\b",
-        r"\baccount summary\b",
-        r"\bget account\b",
-        r"\bshow account\b",
-        r"\bmy account details\b"
+    r"\baccount details\b",
+    r"\baccount summary\b",
+    r"\bget account\b",
+    r"\bshow account\b",
+    r"\bmy account details\b",
+    r"\baccount balance\b",
+    r"\bavailable balance\b",
+    r"\bmy balance\b",
+    r"\bcheck balance\b",
+    r"\bshow balance\b"
     ]
 
     if (
@@ -119,12 +124,17 @@ def detect_financial_intents(question):
 
     # Account summary intent.
     account_summary_patterns = [
-        r"\baccount details\b",
-        r"\baccount summary\b",
-        r"\bget account\b",
-        r"\bshow account\b",
-        r"\bmy account details\b"
-    ]
+    r"\baccount details\b",
+    r"\baccount summary\b",
+    r"\bget account\b",
+    r"\bshow account\b",
+    r"\bmy account details\b",
+    r"\baccount balance\b",
+    r"\bavailable balance\b",
+    r"\bmy balance\b",
+    r"\bcheck balance\b",
+    r"\bshow balance\b"
+]
 
     if (
         account_match

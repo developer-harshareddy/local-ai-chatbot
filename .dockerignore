@@ -1,0 +1,38 @@
+
+# Git
+.git/
+.gitignore
+
+# Python virtual environments
+.venv/
+venv/
+
+# Python cache
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Environment variables and secrets
+.env
+.env.*
+
+# IDE
+.vscode/
+.idea/
+
+# Local vector database
+chroma_db/
+
+# Logs
+*.log
+
+# Operating system
+.DS_Store
+Thumbs.db
+
+# Test artifacts
+.coverage
+htmlcov/
+
+# Local data
+data/

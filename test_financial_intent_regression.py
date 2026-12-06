@@ -12,7 +12,11 @@ test_cases = [
     ("What is a savings account?", None),
     ("GET ACCOUNT DETAILS FOR acc1001", "account_summary"),
     ("Track transaction txn1002", "transaction_status"),
-    ("Tell me about banking services", None)
+    ("Tell me about banking services", None),
+    ("Show my account balance for ACC1001", "account_summary"),
+    ("What is the available balance in ACC1001?", "account_summary"),
+    ("Check balance for ACC1001", "account_summary"),
+    ("Show balance for ACC1001", "account_summary")
 ]
 
 
