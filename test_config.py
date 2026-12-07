@@ -5,8 +5,9 @@ import logging
 import pytest
 
 from config import Settings
-from api.logging_config import configure_logging
-
+from api.logging_config import configure_logging, JSONFormatter
+import json
+from datetime import datetime, timezone
 
 def test_default_configuration(monkeypatch):
 
@@ -445,3 +446,54 @@ def test_production_accepts_https_cors_and_explicit_hosts(monkeypatch):
     ]
     assert settings.debug is False
     assert settings.api_docs_enabled is False
+
+
+def test_json_formatter_outputs_structured_log():
+    formatter = JSONFormatter()
+
+    record = logging.LogRecord(
+        name="api.main",
+        level=logging.INFO,
+        pathname=__file__,
+        lineno=10,
+        msg="Application startup complete",
+        args=(),
+        exc_info=None
+    )
+
+    formatted = formatter.format(record)
+    log_data = json.loads(formatted)
+
+    assert log_data["level"] == "INFO"
+    assert log_data["logger"] == "api.main"
+    assert log_data["message"] == "Application startup complete"
+
+    timestamp = datetime.fromisoformat(
+        log_data["timestamp"].replace("Z", "+00:00")
+    )
+
+    assert timestamp.tzinfo == timezone.utc
+
+
+def test_json_formatter_includes_exception_details():
+    formatter = JSONFormatter()
+
+    try:
+        raise ValueError("Test exception")
+    except ValueError:
+        record = logging.LogRecord(
+            name="api.main",
+            level=logging.ERROR,
+            pathname=__file__,
+            lineno=10,
+            msg="An operation failed",
+            args=(),
+            exc_info=__import__("sys").exc_info()
+        )
+
+    formatted = formatter.format(record)
+    log_data = json.loads(formatted)
+
+    assert log_data["level"] == "ERROR"
+    assert log_data["message"] == "An operation failed"
+    assert "ValueError: Test exception" in log_data["exception"]

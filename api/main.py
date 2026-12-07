@@ -1,5 +1,6 @@
 
 import logging
+from api.metrics import MetricsMiddleware, router as metrics_router
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
@@ -89,6 +90,8 @@ def create_app(app_settings: Settings) -> FastAPI:
         TrustedHostMiddleware,
         allowed_hosts=app_settings.trusted_hosts
     )
+    # Collect HTTP request counts and latency metrics.
+    application.add_middleware(MetricsMiddleware)
     # Register rate limiting.
     application.state.limiter = limiter
 
@@ -100,7 +103,7 @@ def create_app(app_settings: Settings) -> FastAPI:
     # Register API routers.
     application.include_router(health.router)
     application.include_router(chat.router)
-
+    application.include_router(metrics_router)
     logger.info(
         "FastAPI application created | environment=%s",
         app_settings.app_env

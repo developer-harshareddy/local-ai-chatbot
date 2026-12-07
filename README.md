@@ -106,11 +106,12 @@ All account and transaction information is simulated. This application does not 
 ### 6. FastAPI Backend
 Implemented endpoints:
 
-| Endpoint | Purpose |
-|---|---|
-| `/api/v1/health` | Application health |
-| `/api/v1/ready` | Database and Ollama readiness |
-| `/api/v1/chat` | Authenticated chatbot interaction |
+| Endpoint | Authentication | Purpose |
+|---|---|---|
+| `/api/v1/health` | Public | Application liveness check |
+| `/api/v1/ready` | Public | Database and Ollama readiness |
+| `/api/v1/chat` | API key required | Authenticated chatbot interaction |
+| `/api/v1/metrics` | API key required | HTTP request and latency metrics |
 
 Additional backend capabilities:
 
@@ -119,11 +120,14 @@ Additional backend capabilities:
 - Rate limiting.
 - CORS configuration.
 - Trusted host validation.
-- Structured logging.
+- Structured JSON logging.
 - Safe error handling.
 - Application lifecycle management.
+- Application liveness and dependency readiness checks.
+- Request count and response latency monitoring.
 - Production configuration validation.
-- API integration tests.
+- API integration and security tests.
+
 
 ### 7. Testing and Evaluation
 - Pytest unit and integration tests.
@@ -134,7 +138,10 @@ Additional backend capabilities:
 - Agent evaluation framework.
 - Docker deployment verification.
 
-The project has previously achieved 233 passing tests. Run the current test suite to verify the latest code.
+The latest full regression test run completed successfully:
+- **240 tests passed**
+- No test failures.
+- Test coverage includes agent workflows, RAG, API security, metrics, configuration, database operations, and Docker-related application behavior.
 
 ### 8. Docker Deployment
 - Dockerized FastAPI application.
@@ -368,7 +375,8 @@ Potential future improvements include:
 - Integration with real banking sandbox APIs.
 - Advanced agent orchestration.
 - Improved RAG evaluation and retrieval.
-- Observability and monitoring dashboards.
+- Centralized metrics aggregation and monitoring dashboards.
+- Persistent metrics storage and historical performance analysis.
 - Kubernetes deployment.
 - CI/CD deployment automation.
 - HTTPS reverse proxy and TLS configuration.
