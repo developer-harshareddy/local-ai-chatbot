@@ -32,7 +32,7 @@ services:
       context: .
       dockerfile: Dockerfile
 
-    image: localai-chatbot-api:1.0
+    image: localai-chatbot-api:1.1
     container_name: localai-chatbot-api
     restart: unless-stopped
 
