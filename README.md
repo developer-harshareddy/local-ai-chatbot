@@ -1,94 +1,206 @@
+# Local AI FinTech Assistant
 
-# Local AI Chatbot
+A locally running AI-powered FinTech chatbot built with Python, FastAPI, Streamlit, Ollama, PostgreSQL, ChromaDB, and LangGraph.
 
-A locally running AI chatbot built using Python, Streamlit, Ollama,
-and PostgreSQL.
+This project demonstrates practical AI engineering concepts, including local LLM integration, Retrieval-Augmented Generation (RAG), persistent conversation memory, tool calling, agentic workflows, API security, automated testing, and Docker deployment.
 
-The project is designed as a hands-on AI engineering learning project,
-covering LLM integration, conversation memory, RAG, tool calling,
-agentic workflows, and backend development.
+It is designed as a hands-on AI engineering and portfolio project using synthetic banking data.
 
 ## Technology Stack
 
-- Python
-- Ollama
-- Qwen 2.5 1.5B
-- Streamlit
-- PostgreSQL
-- Psycopg
-- Python-dotenv
-- Git and GitHub
+| Category | Technologies |
+|---|---|
+| Language | Python 3.12 |
+| LLM | Ollama, Qwen 2.5 1.5B |
+| Backend API | FastAPI, Uvicorn |
+| Frontend | Streamlit |
+| AI Agent | LangGraph |
+| Embeddings | Sentence Transformers, all-MiniLM-L6-v2 |
+| Vector Database | ChromaDB |
+| Relational Database | PostgreSQL 17 |
+| PDF Processing | PyPDF |
+| API Security | API key authentication, rate limiting, CORS, trusted hosts |
+| Testing | Pytest |
+| Containerization | Docker, Docker Compose |
+| Version Control | Git, GitHub |
 
 ## Architecture
 
-Browser / Streamlit UI
-        |
-        v
-Python application
-        |
-        +------------------+
-        |                  |
-        v                  v
-PostgreSQL             Ollama API
-Chat history           Local LLM
-                           |
-                           v
-                      Qwen 2.5 1.5B
+```text
+                 User
+                  |
+          +-------+-------+
+          |               |
+          v               v
+      Streamlit       REST Client
+          |               |
+          +-------+-------+
+                  |
+                  v
+             FastAPI
+                  |
+          +-------+--------+
+          |                |
+          v                v
+       LangGraph       API Security
+          |
+    +-----+-------------------+
+    |             |           |
+    v             v           v
+   Ollama       Banking RAG   Banking Tools
+    |             |           |
+    v             v           v
+  Local LLM    ChromaDB    Mock Banking Data
+                  |
+                  v
+              Embeddings
 
-## Current Features
+          PostgreSQL
+     Conversation Persistence
+```
 
-- Local LLM integration using Ollama REST API
-- Interactive terminal chatbot
-- Conversation history management
-- Streamlit web-based chat interface
-- Clear conversation functionality
-- PostgreSQL database setup for persistent chat history
+## Implemented Features
 
-## Project Progress
+### 1. LLM Integration
+- Local LLM integration using Ollama REST API.
+- Qwen 2.5 1.5B model.
+- Configurable connection and read timeouts.
+- Retry handling for Ollama requests.
 
-| Stage | Description | Status |
-|---|---|---|
-| 1 | Python environment setup | Completed |
-| 2 | Ollama API integration | Completed |
-| 3 | Terminal chatbot | Completed |
-| 4 | Streamlit chatbot UI | Completed |
-| 5A | PostgreSQL database setup | Completed |
-| 5B–5F | Persistent conversation integration | In progress |
-| 6 | Streaming responses | Planned |
-| 7 | PDF document extraction | Planned |
-| 8 | Chunking and embeddings | Planned |
-| 9 | RAG implementation | Planned |
-| 10 | Tool calling | Planned |
-| 11 | Agentic AI with LangGraph | Planned |
-| 12 | FastAPI backend | Planned |
-| 13 | Testing and monitoring | Planned |
-| 14 | Docker and deployment | Planned |
-| 15 | FinTech AI assistant | Planned |
+### 2. Chat Application
+- Interactive Streamlit chatbot.
+- Persistent conversation history.
+- Chat session management.
+- Clear conversation functionality.
+
+### 3. RAG Implementation
+- PDF document extraction.
+- Text chunking and embedding generation.
+- ChromaDB vector storage.
+- Banking knowledge retrieval.
+- Semantic search using sentence-transformer embeddings.
+
+### 4. Agentic AI
+- LangGraph StateGraph implementation.
+- Deterministic financial intent detection.
+- Multi-intent request handling.
+- Banking tool execution.
+- Persistent agent conversation memory.
+- Tool-call limits and financial response validation.
+
+Implemented demonstration tools:
+
+- `get_account_summary`
+- `get_transaction_status`
+- `get_recent_transactions`
+
+### 5. FinTech Demonstration
+- Mock savings and current accounts.
+- Mock transaction information.
+- Transaction status queries.
+- Banking knowledge retrieval.
+- Synthetic banking data for demonstrations.
+
+All account and transaction information is simulated. This application does not connect to real banking systems.
+
+### 6. FastAPI Backend
+Implemented endpoints:
+
+| Endpoint | Purpose |
+|---|---|
+| `/api/v1/health` | Application health |
+| `/api/v1/ready` | Database and Ollama readiness |
+| `/api/v1/chat` | Authenticated chatbot interaction |
+
+Additional backend capabilities:
+
+- API key authentication.
+- Request validation and body-size limits.
+- Rate limiting.
+- CORS configuration.
+- Trusted host validation.
+- Structured logging.
+- Safe error handling.
+- Application lifecycle management.
+- Production configuration validation.
+- API integration tests.
+
+### 7. Testing and Evaluation
+- Pytest unit and integration tests.
+- API authentication tests.
+- Configuration and security tests.
+- Financial intent regression tests.
+- Multi-intent detection tests.
+- Agent evaluation framework.
+- Docker deployment verification.
+
+The project has previously achieved 233 passing tests. Run the current test suite to verify the latest code.
+
+### 8. Docker Deployment
+- Dockerized FastAPI application.
+- PostgreSQL 17 container.
+- Persistent PostgreSQL, ChromaDB, and model-cache volumes.
+- CPU-only PyTorch Docker image.
+- Non-root application user.
+- Container health checks.
+- Automatic restart policies.
+- Development and production-oriented Compose configurations.
+- Resource limits for production-oriented configuration.
+
+## Project Structure
+
+```text
+localai-chatbot/
+|
++-- agent/
++-- api/
+|   +-- main.py
+|   +-- routes/
+|   +-- security.py
+|
++-- docker/
+|   +-- postgres/
+|
++-- docs/
++-- chroma_db/
++-- model_cache/
++-- app.py
++-- config.py
++-- compose.yaml
++-- compose.prod.yaml
++-- Dockerfile
++-- requirements.txt
++-- README.md
+```
+
+Additional files and modules support RAG, evaluation, database persistence, and automated testing.
 
 ## Prerequisites
 
-- Python 3
-- Git
-- PostgreSQL
-- Ollama
-- VS Code
+- Windows 10/11 or compatible operating system.
+- Python 3.12.
+- Git.
+- Docker Desktop with Docker Compose.
+- Ollama.
+- Qwen 2.5 1.5B model.
+- VS Code or another Python IDE.
 
-## Local Setup
+## Local Development Setup
 
 Clone the repository:
 
-```bash
-git clone https://github.com/YOUR_USERNAME/local-ai-chatbot.git
+```powershell
+git clone https://github.com/developer-harshareddy/local-ai-chatbot.git
 cd local-ai-chatbot
 ```
 
 Create a virtual environment:
 
-```bash
+```powershell
 python -m venv .venv
 ```
 
-Activate on Windows PowerShell:
+Activate it:
 
 ```powershell
 .\.venv\Scripts\Activate.ps1
@@ -96,24 +208,29 @@ Activate on Windows PowerShell:
 
 Install dependencies:
 
-```bash
+```powershell
 python -m pip install -r requirements.txt
 ```
 
-Copy `.env.example` to `.env` and update DATABASE_URL
-with your local PostgreSQL credentials.
+Create your environment file:
 
-Make sure PostgreSQL and Ollama are running.
+```powershell
+Copy-Item .env.example .env
+```
 
-Download the model if it is not already installed:
+Configure the required database, API key, and Ollama settings in `.env`. Generate your own strong API key. Never copy real credentials into source control.
 
-```bash
+Download the Ollama model:
+
+```powershell
 ollama pull qwen2.5:1.5b
 ```
 
-Start the chatbot:
+Ensure Ollama is running before starting the local application.
 
-```bash
+Start Streamlit:
+
+```powershell
 python -m streamlit run app.py
 ```
 
@@ -121,28 +238,141 @@ Open:
 
 http://localhost:8501
 
-## Security Notes
+## Docker Development Setup
 
-- Never commit `.env` or passwords.
-- Do not upload real payment-card information or confidential customer data.
-- Use synthetic data for fintech demonstrations.
-- The current application is a learning project, not a production payment system.
+Configure `.env` with the required Docker database and application settings.
+
+Start the development stack:
+
+```powershell
+docker compose up -d
+```
+
+Check container status:
+
+```powershell
+docker compose ps
+```
+
+Check API health:
+
+```powershell
+Invoke-RestMethod http://localhost:8000/api/v1/health
+```
+
+Check dependency readiness:
+
+```powershell
+Invoke-RestMethod http://localhost:8000/api/v1/ready
+```
+
+View application logs:
+
+```powershell
+docker compose logs --tail 100 api
+```
+
+Stop containers without deleting persistent data:
+
+```powershell
+docker compose down
+```
+
+**Important:** Do not use `docker compose down -v` unless you intentionally want to delete the associated Docker volumes and their stored data.
+
+## Production-Oriented Docker Configuration
+
+The repository includes a separate `compose.prod.yaml` override.
+
+It provides:
+
+- Production application environment.
+- API bound to localhost.
+- PostgreSQL host-port publishing disabled.
+- API memory limit of 2 GB.
+- PostgreSQL memory limit of 1 GB.
+- API CPU limit of 2 cores.
+- PostgreSQL CPU limit of 1 core.
+- Production CORS and trusted-host configuration.
+
+Validate the combined configuration without printing environment variables:
+
+```powershell
+docker compose -f compose.yaml -f compose.prod.yaml config --quiet
+```
+
+The production override is intended for configuration validation and local deployment preparation.
+
+**Deployment limitation:** The API currently uses HTTP. Binding to localhost and allowing `https://localhost` as a CORS origin do not enable HTTPS. A properly configured HTTPS reverse proxy and valid TLS certificates are required before public deployment.
+
+Production documentation and API endpoints are also subject to the application's production settings.
+
+## Running Tests
+
+Activate the virtual environment:
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+```
+
+Run the complete test suite:
+
+```powershell
+python -m pytest -v
+```
+
+Check dependency consistency:
+
+```powershell
+python -m pip check
+```
+
+## API Security
+
+The API includes:
+
+- X-API-Key authentication for protected chat requests.
+- Public health endpoint.
+- Request validation.
+- Rate limiting.
+- CORS restrictions.
+- Trusted host validation.
+- Environment-based configuration.
+- Safe structured logging.
+- Production documentation restrictions.
+
+Never commit `.env`, passwords, API keys, or confidential customer information.
+
+Use synthetic banking data for development and demonstrations.
+
+## Security and Project Limitations
+
+This is an AI engineering learning and portfolio project, not a production banking or payment-processing system.
+
+It does not:
+- Connect to actual bank accounts.
+- Process real payments.
+- Access real customer records.
+- Replace banking authentication or authorization systems.
+
+Any real-world deployment would require additional security reviews, operational monitoring, infrastructure hardening, and appropriate compliance controls.
 
 ## Documentation
 
-See the `docs/` directory for the offline implementation handbook.
+See the `docs/` directory for the offline implementation handbook and supporting project documentation.
 
 ## Future Enhancements
 
-- Persistent conversation management
-- Streaming LLM responses
-- PDF-based RAG
-- Vector database integration
-- AI tool/function calling
-- Agentic AI workflows
-- FastAPI backend
-- Docker deployment
-- FinTech payment operations assistant
+Potential future improvements include:
+
+- Integration with real banking sandbox APIs.
+- Advanced agent orchestration.
+- Improved RAG evaluation and retrieval.
+- Observability and monitoring dashboards.
+- Kubernetes deployment.
+- CI/CD deployment automation.
+- HTTPS reverse proxy and TLS configuration.
+- Cloud deployment.
 
 ## Author
 
