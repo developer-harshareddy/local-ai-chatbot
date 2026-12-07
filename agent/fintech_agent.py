@@ -32,6 +32,41 @@ logger = logging.getLogger(__name__)
 
 # OLLAMA_CHAT_URL = "http://localhost:11434/api/chat"
 
+def get_contextual_account_id(messages):
+    """
+    Resolve an account ID from previous user messages.
+
+    Only user-provided identifiers are trusted.
+    Return an ID only when exactly one unique account
+    identifier exists in the conversation.
+    """
+
+    account_ids = set()
+
+    for message in messages:
+        if message.get("role") != "user":
+            continue
+
+        content = message.get("content", "")
+
+        if not isinstance(content, str):
+            continue
+
+        matches = re.findall(
+            r"\bACC\d+\b",
+            content,
+            re.IGNORECASE
+        )
+
+        account_ids.update(
+            account_id.upper()
+            for account_id in matches
+        )
+
+    if len(account_ids) == 1:
+        return next(iter(account_ids))
+
+    return None
 
 SYSTEM_PROMPT = """
 You are a FinTech AI assistant specialized in banking,
@@ -114,7 +149,7 @@ CONVERSATION MEMORY:
 8. If a required identifier is missing, ask a direct
    clarification question instead of describing
    an action you have not performed.
-   
+
 FINANCIAL DATA ACCURACY:
 
 1. Treat tool responses as the source of truth for
@@ -127,7 +162,7 @@ FINANCIAL DATA ACCURACY:
 
 4. Never claim that a transaction succeeded unless
    the tool response confirms SUCCESS.
-   
+
 5. Never create or guess account IDs or transaction IDs.
 
 6. Only use identifiers explicitly supplied by the user
@@ -519,9 +554,37 @@ def agent_node(state):
         logger.debug(
             "Checking deterministic financial intents."
         )
+        contextual_question = latest_user_question
 
+        # Resolve account context for supported follow-up questions.
+        account_follow_up_patterns = [
+            r"\bits available balance\b",
+            r"\bwhat is its available balance\b",
+            r"\bwhat is the balance\b",
+            r"\bwhat type of account is it\b",
+            r"\bwhat is its account type\b",
+            r"\baccount type\b"
+        ]
+
+        is_account_follow_up = any(
+        re.search(
+            pattern,
+            latest_user_question,
+            re.IGNORECASE
+        )
+        for pattern in account_follow_up_patterns
+        )
+
+        if is_account_follow_up:
+            contextual_account_id = get_contextual_account_id(
+            state["messages"][:latest_user_index]
+            )
+            if contextual_account_id:
+                contextual_question = (
+                f"{latest_user_question} {contextual_account_id}"
+                )
         financial_intents = detect_financial_intents(
-            latest_user_question
+            contextual_question
         )
 
         if financial_intents:
@@ -530,6 +593,31 @@ def agent_node(state):
                 "Deterministic financial intents detected | count=%s",
                 len(financial_intents)
             )
+            missing_identifier_intents = [
+                intent for intent in financial_intents
+                if intent.get("intent") == "missing_identifier"
+            ]
+            if missing_identifier_intents:
+                required_identifier = (
+                    missing_identifier_intents[0]["required_identifier"]
+                )
+                if required_identifier == "transaction":
+                    clarification = (
+                        "Please provide your transaction ID "
+                        "so I can check its status."
+                    )
+                else:
+                    clarification = (
+                        "Please provide your account ID "
+                        "so I can retrieve the requested account information."
+                    )
+                return {
+                    "messages": [{
+                        "role": "assistant",
+                        "content": clarification
+                    }],
+                    "workflow_status": "completed"
+                }
 
             tool_calls = []
 
@@ -557,7 +645,8 @@ def agent_node(state):
                     "content": "",
                     "tool_calls": tool_calls
                 }],
-                "workflow_status": "processing"
+                "workflow_status": "processing",
+                "deterministic_tool_request": True
             }
 
     # Retrieve banking knowledge only for supported topics.

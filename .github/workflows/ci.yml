@@ -87,6 +87,10 @@ jobs:
         run: |
           python -m pip install -r requirements-test.txt
 
+      - name: Initialize banking knowledge collection
+        run: |
+          python ingest_banking_knowledge.py
+
       - name: Run automated tests
         run: |
           python -m pytest -v

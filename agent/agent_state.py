@@ -1,5 +1,5 @@
 
-from typing import Annotated, Any, TypedDict
+from typing import Annotated, Any, NotRequired, TypedDict
 import operator
 
 
@@ -23,3 +23,5 @@ class AgentState(TypedDict):
 
     # Current workflow status.
     workflow_status: str
+    # Identifies requests routed through deterministic financial intents.
+    deterministic_tool_request: NotRequired[bool]
