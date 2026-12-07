@@ -94,3 +94,36 @@ jobs:
       - name: Run automated tests
         run: |
           python -m pytest -v
+
+  build:
+    name: Build and validate Docker image
+    runs-on: ubuntu-latest
+    needs: test
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build Docker image
+        run: |
+          docker build --pull \
+            --tag localai-chatbot-api:ci \
+            .
+
+      - name: Verify Docker image
+        run: |
+          docker image inspect localai-chatbot-api:ci
+
+      - name: Verify non-root container user
+        run: |
+          docker run --rm \
+            --entrypoint python \
+            localai-chatbot-api:ci \
+            -c "import os; assert os.getuid() != 0, 'Container is running as root'; print('Non-root execution verified')"
+
+      - name: Verify container health check
+        run: |
+          HEALTHCHECK=$(docker image inspect localai-chatbot-api:ci --format '{{if .Config.Healthcheck}}configured{{else}}missing{{end}}')
+          test "$HEALTHCHECK" = "configured"
+          echo "Docker health check is configured"
