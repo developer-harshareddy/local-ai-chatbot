@@ -1,0 +1,7 @@
+﻿services:
+  api:
+    image: ghcr.io/developer-harshareddy/local-ai-chatbot:${GHCR_TAG:-latest}
+    pull_policy: always
+    build: !reset null
+    ports: !override
+      - "127.0.0.1:8001:8000"

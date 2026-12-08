@@ -26,38 +26,106 @@ It is designed as a hands-on AI engineering and portfolio project using syntheti
 
 ## Architecture
 
-```text
-                 User
-                  |
-          +-------+-------+
-          |               |
-          v               v
-      Streamlit       REST Client
-          |               |
-          +-------+-------+
-                  |
-                  v
-             FastAPI
-                  |
-          +-------+--------+
-          |                |
-          v                v
-       LangGraph       API Security
-          |
-    +-----+-------------------+
-    |             |           |
-    v             v           v
-   Ollama       Banking RAG   Banking Tools
-    |             |           |
-    v             v           v
-  Local LLM    ChromaDB    Mock Banking Data
-                  |
-                  v
-              Embeddings
+The application provides two independent entry points to the LangGraph FinTech agent:
 
-          PostgreSQL
-     Conversation Persistence
+- **Streamlit UI:** Runs the agent directly for interactive agentic conversations.
+- **FastAPI REST API:** Exposes the agent through a secured REST endpoint.
+
+Both paths use the same LangGraph workflow and synthetic banking tools.
+
+```mermaid
+flowchart TB
+    U[User]
+
+    subgraph UI["Streamlit Application"]
+        S[Streamlit UI]
+        S1[Normal Chat and Document RAG]
+        S2[Agentic FinTech Mode]
+        S --> S1
+        S --> S2
+    end
+
+    subgraph API["FastAPI REST Application"]
+        R[REST Client]
+        F[FastAPI]
+        SEC[API Key Security and Rate Limiting]
+        CS[Chat Service]
+        R --> F --> SEC --> CS
+    end
+
+    subgraph AGENT["Shared Agent and AI Services"]
+        LG[LangGraph FinTech Agent]
+        O[Ollama Local LLM]
+        RAG[Banking RAG Service]
+        C[ChromaDB Vector Store]
+        T[Mock Banking Tools]
+        D[Synthetic Banking Data]
+
+        LG --> O
+        LG --> RAG
+        RAG --> C
+        LG --> T
+        T --> D
+    end
+
+    DB[(PostgreSQL Conversation Storage)]
+
+    U --> S
+    U --> R
+    S2 --> LG
+    CS --> LG
+    S2 --> DB
+    CS --> DB
 ```
+
+### Document ingestion and RAG
+
+PDF documents and banking knowledge are processed into embeddings and stored in ChromaDB for semantic retrieval.
+
+```mermaid
+flowchart LR
+    PDF[PDF Documents]
+    EX[Text Extraction]
+    CH[Text Chunking]
+    EM[Embedding Model]
+    VS[(ChromaDB)]
+    Q[User Question]
+    RET[Semantic Retrieval]
+    LLM[Ollama LLM]
+    ANS[Grounded Answer]
+
+    PDF --> EX --> CH --> EM --> VS
+    Q --> RET
+    VS --> RET
+    RET --> LLM --> ANS
+```
+
+### LangGraph Agent Workflow
+
+The FinTech agent uses conditional routing to execute banking tools, handle deterministic requests, and enforce a maximum tool-call limit.
+
+```mermaid
+flowchart TD
+    START([Start]) --> A[Agent Node]
+
+    A --> ROUTE{Check agent result}
+
+    ROUTE -->|Error or no tool calls| END([End])
+    ROUTE -->|Tool calls at maximum limit| LIMIT[Tool Limit Node]
+    ROUTE -->|Tool calls available| TOOLS[Tool Execution Node]
+
+    LIMIT --> END
+
+    TOOLS --> TOOL_ROUTE{Check tool result}
+
+    TOOL_ROUTE -->|Error| END
+    TOOL_ROUTE -->|Deterministic request| COMPLETE[Deterministic Completion Node]
+    TOOL_ROUTE -->|LLM-driven request| A
+
+    COMPLETE --> END
+```
+
+The workflow validates tool arguments, executes permitted banking operations, and either loops back to the agent or completes the request.
 
 ## Implemented Features
 
@@ -139,7 +207,7 @@ Additional backend capabilities:
 - Docker deployment verification.
 
 The latest full regression test run completed successfully:
-- **240 tests passed**
+- **241 tests passed**
 - No test failures.
 - Test coverage includes agent workflows, RAG, API security, metrics, configuration, database operations, and Docker-related application behavior.
 
@@ -159,28 +227,39 @@ The latest full regression test run completed successfully:
 ```text
 localai-chatbot/
 |
-+-- agent/
-+-- api/
-|   +-- main.py
-|   +-- routes/
-|   +-- security.py
++-- .github/
+|   +-- workflows/
+|       +-- ci.yml
 |
++-- agent/                  # LangGraph agent and financial workflows
++-- api/                    # FastAPI application, routes, and security
 +-- docker/
 |   +-- postgres/
+|       +-- init.sql        # Initial PostgreSQL schema
 |
-+-- docs/
-+-- chroma_db/
-+-- model_cache/
-+-- app.py
-+-- config.py
-+-- compose.yaml
-+-- compose.prod.yaml
-+-- Dockerfile
-+-- requirements.txt
++-- evaluation/             # Agent evaluation scenarios and reports
++-- knowledge/              # Banking knowledge sources
++-- scripts/
+|   +-- deploy.ps1          # GHCR deployment with readiness checks
+|   +-- rollback.ps1        # SHA-tagged image rollback
+|
++-- app.py                  # Streamlit user interface
++-- chatbot.py              # Chat application logic
++-- config.py               # Centralized application settings
++-- database.py             # PostgreSQL persistence
++-- compose.yaml            # Development Compose configuration
++-- compose.prod.yaml       # Production-oriented override
++-- compose.ghcr.yaml       # GHCR deployment override
++-- Dockerfile              # API container image
++-- requirements.txt        # Project dependencies
++-- requirements-lock       # Locked dependencies
++-- requirements-test.txt   # Test dependencies
 +-- README.md
+|
++-- test_*.py               # Automated test suite
 ```
 
-Additional files and modules support RAG, evaluation, database persistence, and automated testing.
+Additional modules support RAG, document processing, embeddings, financial validation, tool execution, and automated testing.
 
 ## Prerequisites
 
@@ -314,6 +393,99 @@ The production override is intended for configuration validation and local deplo
 
 Production documentation and API endpoints are also subject to the application's production settings.
 
+## CI/CD Pipeline
+
+GitHub Actions automates testing, Docker image validation, and container image publishing.
+
+Workflow file: `.github/workflows/ci.yml`
+
+The pipeline contains three jobs:
+
+### 1. Automated testing
+
+- Uses Python 3.12 and PostgreSQL 17.
+- Installs project and test dependencies.
+- Initializes the banking knowledge collection.
+- Executes the pytest suite.
+
+### 2. Docker image validation
+
+- Builds the API Docker image.
+- Verifies that the image can be inspected.
+- Checks non-root container execution.
+- Verifies the configured Docker health check.
+
+### 3. GHCR publishing
+
+- Runs after successful testing and Docker validation.
+- Publishes images only for pushes to `main`.
+- Uses GitHub Actions `GITHUB_TOKEN`.
+- Publishes `latest` and commit-specific SHA tags.
+
+Pull requests run testing and image validation but do not publish images.
+
+## GHCR Image Deployment and Rollback
+
+The project uses GitHub Actions to build and publish the API Docker image to GitHub Container Registry (GHCR).
+
+The workflow publishes two image tags after a successful push to the main branch:
+
+- `latest` - the most recently published main-branch image.
+- `sha-<commit>` - an image tagged with its source Git commit.
+
+Published image:
+
+```text
+ghcr.io/developer-harshareddy/local-ai-chatbot
+```
+
+### Deploy the published image
+
+Configure the required environment variables in your local .env file and ensure the existing PostgreSQL and Ollama dependencies are available.
+
+Deploy the latest published image:
+
+```powershell
+.\scripts\deploy.ps1 -ImageTag "latest"
+```
+
+Deploy a specific previously published SHA-tagged image:
+
+```powershell
+.\scripts\deploy.ps1 -ImageTag "sha-d7884f8"
+```
+
+Replace the example SHA tag with a tag available in GHCR.
+
+The deployment script:
+
+- Pulls the requested image.
+- Recreates only the API container.
+- Preserves the existing PostgreSQL service and persistent data.
+- Checks API readiness before reporting success.
+- Attempts automatic rollback to the previously deployed image if deployment fails.
+
+The GHCR Compose configuration binds the API to 127.0.0.1:8001 on the host and port 8000 inside the container.
+
+Check API health and dependency readiness:
+
+```powershell
+Invoke-RestMethod http://localhost:8001/api/v1/health
+Invoke-RestMethod http://localhost:8001/api/v1/ready
+```
+
+### Roll back to a known image
+
+Use the rollback script with a previously published SHA tag:
+
+```powershell
+.\scripts\rollback.ps1 -ImageTag "sha-d7884f8"
+```
+
+Use a known-good image tag when rolling back. The rollback script delegates deployment and readiness verification to the deployment script.
+
+**Important:** These scripts manage the API container only. They do not recreate or delete PostgreSQL containers or persistent volumes.
+
 ## Running Tests
 
 Activate the virtual environment:
@@ -366,21 +538,22 @@ Any real-world deployment would require additional security reviews, operational
 
 ## Documentation
 
-See the `docs/` directory for the offline implementation handbook and supporting project documentation.
+This README contains the project architecture, implemented features, local setup instructions, API usage, testing, CI/CD pipeline, and GHCR deployment and rollback procedures.
 
 ## Future Enhancements
 
 Potential future improvements include:
 
-- Integration with real banking sandbox APIs.
-- Advanced agent orchestration.
-- Improved RAG evaluation and retrieval.
+- Integration with banking sandbox APIs using appropriate security and compliance controls.
+- Advanced multi-agent orchestration and more complex workflows.
+- Expanded RAG evaluation datasets and retrieval-quality improvements.
 - Centralized metrics aggregation and monitoring dashboards.
 - Persistent metrics storage and historical performance analysis.
-- Kubernetes deployment.
-- CI/CD deployment automation.
+- Kubernetes deployment manifests and orchestration.
+- Automated deployment to a target environment after image publishing.
 - HTTPS reverse proxy and TLS configuration.
 - Cloud deployment.
+
 
 ## Author
 
