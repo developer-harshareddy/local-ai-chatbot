@@ -392,6 +392,70 @@ if prompt:
 
             placeholder.markdown(answer)
 
+             # --------------------------------------
+            # AGENT EXECUTION TRACE
+            # --------------------------------------
+
+            if chat_mode == "Agentic FinTech Assistant":
+
+                execution_records = agent_result.get(
+                    "tool_execution_results",
+                    []
+                )
+
+                tool_calls_count = agent_result.get(
+                    "tool_calls_count",
+                    0
+                )
+
+                workflow_status = agent_result.get(
+                    "workflow_status",
+                    "unknown"
+                )
+
+                with st.expander(
+                    "Agent Execution Trace",
+                    expanded=True
+                ):
+
+                    st.markdown(
+                        f"**Workflow status:** `{workflow_status}`"
+                    )
+
+                    st.markdown(
+                        f"**Total tool calls:** `{tool_calls_count}`"
+                    )
+
+                    st.markdown("**Tool execution details**")
+
+                    if execution_records:
+
+                        for index, record in enumerate(
+                            execution_records,
+                            start=1
+                        ):
+
+                            tool_name = record.get(
+                                "tool_name",
+                                "Unknown tool"
+                            )
+
+                            execution_status = record.get(
+                                "status",
+                                "unknown"
+                            )
+
+                            st.write(
+                                f"{index}. `{tool_name}` — "
+                                f"**{execution_status.upper()}**"
+                            )
+
+                    else:
+
+                        st.info(
+                            "No tools were executed for this request."
+                        )
+
             if chat_mode == "Document RAG" and sources:
                 with st.expander("Document sources", expanded=False):
                     for source in sources:

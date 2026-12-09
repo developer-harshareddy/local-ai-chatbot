@@ -1,4 +1,4 @@
-# Local AI FinTech Assistant
+﻿# Local AI FinTech Assistant
 
 A locally running AI-powered FinTech chatbot built with Python, FastAPI, Streamlit, Ollama, PostgreSQL, ChromaDB, and LangGraph.
 
@@ -23,6 +23,25 @@ It is designed as a hands-on AI engineering and portfolio project using syntheti
 | Testing | Pytest |
 | Containerization | Docker, Docker Compose |
 | Version Control | Git, GitHub |
+
+
+## Application Screenshots
+
+### Main Dashboard
+
+![Main Dashboard](demo/screenshots/01-main-dashboard.png)
+
+### Normal Chat
+
+![Normal Chat](demo/screenshots/02-normal-chat.png)
+
+### Document RAG
+
+![Document RAG](demo/screenshots/03-document-rag.png)
+
+### Agentic FinTech Assistant
+
+![Agentic FinTech Assistant](demo/screenshots/04-agentic-fintech.png)
 
 ## Architecture
 
@@ -536,9 +555,15 @@ It does not:
 
 Any real-world deployment would require additional security reviews, operational monitoring, infrastructure hardening, and appropriate compliance controls.
 
+
 ## Documentation
 
 This README contains the project architecture, implemented features, local setup instructions, API usage, testing, CI/CD pipeline, and GHCR deployment and rollback procedures.
+
+Additional documentation:
+
+- [Architecture Diagram Source](docs/architecture.mmd)
+- [Project Walkthrough](demo/walkthrough.md)
 
 ## Future Enhancements
 
