@@ -242,3 +242,71 @@ def test_get_total_chunks_returns_collection_count():
 
     assert total == 15
     mock_collection.count.assert_called_once()
+
+
+def test_list_documents_groups_chunks_by_document():
+    vector_store, _, _, mock_collection = create_vector_store()
+
+    mock_collection.get.return_value = {
+        "metadatas": [
+            {
+                "document_id": "doc_001",
+                "source": "banking.pdf"
+            },
+            {
+                "document_id": "doc_001",
+                "source": "banking.pdf"
+            },
+            {
+                "document_id": "doc_002",
+                "source": "guide.pdf"
+            }
+        ]
+    }
+
+    documents = vector_store.list_documents()
+
+    assert len(documents) == 2
+
+    assert documents[0] == {
+        "document_id": "doc_001",
+        "filename": "banking.pdf",
+        "chunk_count": 2
+    }
+
+    assert documents[1] == {
+        "document_id": "doc_002",
+        "filename": "guide.pdf",
+        "chunk_count": 1
+    }
+
+
+def test_document_exists_returns_true_for_existing_document():
+    vector_store, _, _, mock_collection = create_vector_store()
+
+    mock_collection.get.return_value = {
+        "ids": ["chunk_001"]
+    }
+
+    assert vector_store.document_exists("doc_001") is True
+
+    mock_collection.get.assert_called_once_with(
+        where={"document_id": "doc_001"},
+        include=["metadatas"],
+        limit=1
+    )
+
+
+@pytest.mark.parametrize("document_id", ["unknown_doc", "", None])
+def test_document_exists_returns_false_for_missing_document(
+    document_id
+):
+    vector_store, _, _, mock_collection = create_vector_store()
+
+    if document_id:
+        mock_collection.get.return_value = {"ids": []}
+
+    assert vector_store.document_exists(document_id) is False
+
+    if not document_id:
+        mock_collection.get.assert_not_called()

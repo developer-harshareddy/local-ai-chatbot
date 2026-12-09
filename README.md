@@ -207,7 +207,7 @@ Additional backend capabilities:
 - Docker deployment verification.
 
 The latest full regression test run completed successfully:
-- **241 tests passed**
+- **246 tests passed**
 - No test failures.
 - Test coverage includes agent workflows, RAG, API security, metrics, configuration, database operations, and Docker-related application behavior.
 

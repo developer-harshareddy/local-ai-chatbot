@@ -48,16 +48,54 @@ def get_messages(session_id):
     return [{"role": row["role"], "content": row["content"]} for row in rows]
 
 def list_sessions():
-    """Return sessions newest first."""
+    """Return saved sessions with friendly titles and combined message counts."""
+
+    query = """
+        SELECT
+            s.id,
+            s.created_at,
+
+            (
+                SELECT COUNT(*)
+                FROM chat_messages cm
+                WHERE cm.session_id = s.id
+            )
+            +
+            (
+                SELECT COUNT(*)
+                FROM agent_chat_messages am
+                WHERE am.session_id = s.id
+            ) AS message_count,
+
+            COALESCE(
+                (
+                    SELECT messages.content
+                    FROM (
+                        SELECT content, created_at, id
+                        FROM chat_messages
+                        WHERE session_id = s.id
+                          AND role = 'user'
+
+                        UNION ALL
+
+                        SELECT content, created_at, id
+                        FROM agent_chat_messages
+                        WHERE session_id = s.id
+                          AND role = 'user'
+                    ) AS messages
+                    ORDER BY created_at ASC, id ASC
+                    LIMIT 1
+                ),
+                'New conversation'
+            ) AS title
+
+        FROM chat_sessions s
+        ORDER BY s.created_at DESC
+    """
+
     with get_connection() as conn:
-        return conn.execute(
-            """SELECT s.id, s.created_at,
-                      COUNT(m.id) AS message_count
-               FROM chat_sessions s
-               LEFT JOIN chat_messages m ON m.session_id = s.id
-               GROUP BY s.id
-               ORDER BY s.created_at DESC"""
-        ).fetchall()
+        return conn.execute(query).fetchall()
+
 
 def delete_session(session_id):
     """Delete a session; its messages are removed by ON DELETE CASCADE."""

@@ -108,4 +108,58 @@ class VectorStore:
         """
 
         return self.collection.count()
-    
+
+
+    def list_documents(self):
+        """
+        Return indexed documents and their chunk counts
+        directly from ChromaDB.
+        """
+
+        results = self.collection.get(
+            include=["metadatas"]
+        )
+
+        documents = {}
+
+        for metadata in results.get("metadatas", []):
+
+            metadata = metadata or {}
+
+            document_id = metadata.get("document_id")
+            source_name = metadata.get("source", "Unknown")
+
+            # Use document ID when available.
+            # Fall back to source name for older records.
+
+            group_key = document_id or source_name
+
+            if group_key not in documents:
+
+                documents[group_key] = {
+                    "document_id": document_id,
+                    "filename": source_name,
+                    "chunk_count": 0
+                }
+
+            documents[group_key]["chunk_count"] += 1
+
+        return list(documents.values())
+
+
+    def document_exists(self, document_id):
+        """
+        Check whether a document is already indexed
+        using its SHA-256 document ID.
+        """
+
+        if not document_id:
+            return False
+
+        results = self.collection.get(
+            where={"document_id": document_id},
+            include=["metadatas"],
+            limit=1
+        )
+
+        return bool(results.get("ids"))

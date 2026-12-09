@@ -38,12 +38,23 @@ SYSTEM_MESSAGE = {
 }
 
 st.set_page_config(
-    page_title="Local AI Chatbot",
-    page_icon="🤖"
+    page_title="LocalAI FinTech Assistant",
+    page_icon="🤖",
+    layout="wide"
 )
 
-st.title("🤖 Local AI Chatbot")
-st.caption(f"Local Ollama model: {MODEL_NAME}")
+st.title("LocalAI FinTech Assistant")
+
+st.caption(
+    "Intelligent banking assistance, document intelligence "
+    "and agentic AI workflows."
+)
+
+st.caption(
+    f"Powered by local Ollama model: {MODEL_NAME}"
+)
+
+st.divider()
 
 
 # --------------------------------------------------
@@ -71,7 +82,14 @@ def get_rag_service():
 # --------------------------------------------------
 
 if "session_id" not in st.session_state:
-    st.session_state.session_id = create_session()
+    saved_sessions = list_sessions()
+
+    if saved_sessions:
+        st.session_state.session_id = str(
+            saved_sessions[0]["id"]
+        )
+    else:
+        st.session_state.session_id = create_session()
 
 if "messages" not in st.session_state:
     st.session_state.messages = get_messages(
@@ -99,30 +117,52 @@ if current_session_id not in st.session_state.agent_histories:
 
 with st.sidebar:
 
-    st.subheader("Conversations")
+    st.subheader("Conversation Manager")
 
+    # Create a new conversation.
     if st.button(
-        "🤖 New conversation",
+        "+ New conversation",
         use_container_width=True
     ):
         st.session_state.session_id = create_session()
         st.session_state.messages = []
 
         st.session_state.agent_histories[
-        st.session_state.session_id
+            st.session_state.session_id
         ] = []
+
         st.rerun()
 
-    st.caption("Saved conversations")
+    st.divider()
 
-    for item in list_sessions():
+    # Display saved conversations.
+    saved_sessions = list_sessions()
+
+    st.caption(
+        f"Saved conversations ({len(saved_sessions)})"
+    )
+
+    for item in saved_sessions:
 
         sid = str(item["id"])
 
-        label = (
-            f"{sid[:8]}… "
-            f"({item['message_count']} messages)"
+        title = " ".join(str(item["title"]).split())
+
+        if len(title) > 35:
+            title = title[:32].rstrip() + "..."
+
+        message_count = item["message_count"]
+
+        message_label = (
+            "1 message" if message_count == 1
+            else f"{message_count} messages"
         )
+
+        # Identify the currently selected conversation.
+        if sid == st.session_state.session_id:
+            label = f"[Current] {title} | {message_label}"
+        else:
+            label = f"{title} | {message_label}"
 
         if st.button(
             label,
@@ -132,12 +172,15 @@ with st.sidebar:
             st.session_state.session_id = sid
             st.session_state.messages = get_messages(sid)
 
-            # Restore agent memory for the selected conversation.
             st.session_state.agent_histories[sid] = (
-            get_agent_messages(sid)
+                get_agent_messages(sid)
             )
+
             st.rerun()
 
+    st.divider()
+
+    # Delete the currently selected conversation.
     if st.button(
         "Delete current conversation",
         use_container_width=True
@@ -146,17 +189,16 @@ with st.sidebar:
 
         delete_session(old_session_id)
 
-        # Remove deleted conversation from Streamlit memory.
         st.session_state.agent_histories.pop(
-        old_session_id,
-        None
+            old_session_id,
+            None
         )
 
         st.session_state.session_id = create_session()
         st.session_state.messages = []
 
         st.session_state.agent_histories[
-        st.session_state.session_id
+            st.session_state.session_id
         ] = []
 
         st.rerun()
@@ -212,6 +254,7 @@ if prompt:
 
         answer = ""
         results = []
+        sources = []
         llm_messages = []
 
         try:
@@ -302,7 +345,7 @@ if prompt:
             # STEP 2: GENERATE RESPONSE
             # --------------------------------------
 
-            
+
             if chat_mode not in (
                 "FinTech AI Tools",
                 "Agentic FinTech Assistant"
@@ -341,16 +384,18 @@ if prompt:
 
                 if sources:
 
-                    answer += (
-                        "\n\n**Sources:**\n" +
-                        "\n".join(sources)
-                    )
+                    answer += "\n\n"
 
             # --------------------------------------
             # STEP 4: DISPLAY AND SAVE RESPONSE
             # --------------------------------------
 
             placeholder.markdown(answer)
+
+            if chat_mode == "Document RAG" and sources:
+                with st.expander("Document sources", expanded=False):
+                    for source in sources:
+                        st.markdown(source)
 
             st.session_state.messages.append({
                 "role": "assistant",
@@ -363,14 +408,13 @@ if prompt:
                 answer
             )
 
-        except Exception as exc:
+        except Exception:
 
-            error_message = (
-                f"Sorry, something went wrong while processing "
-                f"your request: {exc}"
+            placeholder.error(
+                "We couldn't process your request right now. "
+                "Please try again. If the issue continues, "
+                "check the application logs."
             )
-
-            placeholder.error(error_message)
 
 # --------------------------------------------------
 # PDF UPLOAD AND DOCUMENT INDEXING
@@ -439,32 +483,57 @@ if uploaded_pdf:
                     height=250
                 )
 
+
             # --------------------------------------
             # STEP 2: INDEX DOCUMENT
             # --------------------------------------
 
-            already_indexed = (
+            vector_store = get_vector_store()
+
+            already_indexed = vector_store.document_exists(
                 document_id
-                in st.session_state.indexed_documents
             )
+
 
             if already_indexed:
 
-                st.success(
-                    "This document is already indexed "
-                    "in the current Streamlit session."
+                matching_document = next(
+                    (
+                        document
+                        for document in vector_store.list_documents()
+                        if document.get("document_id") == document_id
+                    ),
+                    None
                 )
 
+                st.success(
+                    f"{source_name} is already indexed "
+                    "in the persistent vector database."
+                )
+
+                if matching_document:
+                    st.caption(
+                        f"Existing indexed chunks: "
+                        f"{matching_document['chunk_count']}"
+                    )
+
+
             elif st.button(
-                "🚀 Index PDF in Vector Database",
+                "Index PDF in Vector Database",
                 type="primary"
             ):
 
-                with st.spinner(
-                    "Processing document and generating embeddings..."
-                ):
+                progress_text = st.empty()
+                progress_bar = st.progress(0)
 
-                    # Create text chunks.
+                try:
+
+                    # STEP 1: Generate text chunks.
+
+                    progress_text.info(
+                        "Step 1/4: Splitting document into text chunks..."
+                    )
+
                     chunks = chunk_pages(
                         pages,
                         chunk_size=1000,
@@ -474,15 +543,22 @@ if uploaded_pdf:
 
                     if not chunks:
 
+                        progress_bar.empty()
+                        progress_text.empty()
+
                         st.warning(
                             "No text chunks were generated."
                         )
 
                     else:
 
-                        # Prefix IDs with the document hash.
-                        # This prevents different PDFs from
-                        # overwriting each other's chunks.
+                        progress_bar.progress(25)
+
+                        # STEP 2: Assign stable document IDs.
+
+                        progress_text.info(
+                            "Step 2/4: Preparing document metadata..."
+                        )
 
                         for chunk in chunks:
 
@@ -495,13 +571,19 @@ if uploaded_pdf:
                                 document_id
                             )
 
-                        # Extract chunk text.
                         chunk_texts = [
                             chunk["text"]
                             for chunk in chunks
                         ]
 
-                        # Generate embeddings.
+                        progress_bar.progress(40)
+
+                        # STEP 3: Generate embeddings.
+
+                        progress_text.info(
+                            "Step 3/4: Generating embeddings..."
+                        )
+
                         embedding_service = (
                             get_embedding_service()
                         )
@@ -512,7 +594,20 @@ if uploaded_pdf:
                             )
                         )
 
-                        # Store chunks and embeddings.
+                        if len(embeddings) != len(chunks):
+                            raise ValueError(
+                                "The number of embeddings does "
+                                "not match the number of chunks."
+                            )
+
+                        progress_bar.progress(75)
+
+                        # STEP 4: Store in ChromaDB.
+
+                        progress_text.info(
+                            "Step 4/4: Saving document to ChromaDB..."
+                        )
+
                         vector_store = get_vector_store()
 
                         vector_store.upsert_chunks(
@@ -520,8 +615,10 @@ if uploaded_pdf:
                             embeddings
                         )
 
-                        # Remember this document in the
-                        # current Streamlit session.
+                        progress_bar.progress(100)
+
+                        # Save indexing information.
+
                         st.session_state.indexed_documents[
                             document_id
                         ] = {
@@ -529,36 +626,142 @@ if uploaded_pdf:
                             "chunk_count": len(chunks)
                         }
 
+                        progress_text.success(
+                            "Document indexing completed successfully!"
+                        )
+
                         st.success(
-                            f"Successfully indexed {source_name}!"
+                            f"Successfully indexed {source_name}."
                         )
 
-                        st.write(
-                            f"Generated chunks: {len(chunks)}"
+                        # Display indexing summary.
+
+                        st.subheader("Indexing Summary")
+
+                        col1, col2, col3 = st.columns(3)
+
+                        col1.metric(
+                            "Pages extracted",
+                            len(pages)
                         )
 
-                        st.write(
+                        col2.metric(
+                            "Text chunks",
+                            len(chunks)
+                        )
+
+                        col3.metric(
+                            "Embedding dimensions",
+                            384
+                        )
+
+                        st.caption(
                             f"Generated embeddings: {len(embeddings)}"
                         )
 
-                        st.write(
-                            "Embedding dimensions: 384"
+                        st.caption(
+                            "Storage status: Successfully saved to ChromaDB."
                         )
 
-                        st.write(
-                            "Stored in ChromaDB successfully."
+                        st.caption(
+                            "Total chunks in vector database: "
+                            f"{vector_store.get_total_chunks()}"
                         )
 
-                        st.write(
-                            "Total chunks in vector database:",
-                            vector_store.get_total_chunks()
-                        )
+                except Exception:
 
-    except Exception as exc:
+                    progress_bar.empty()
+                    progress_text.empty()
+
+                    st.error(
+                        "Document indexing failed. "
+                        "Please try again. If the problem continues, "
+                        "check the application logs."
+                    )
+
+
+    except Exception:
 
         st.error(
-            f"Document processing failed: {exc}"
+            "Document processing failed. "
+            "Please check the uploaded PDF and try again. "
+            "If the problem continues, check the application logs."
         )
+
+# --------------------------------------------------
+# INDEXED DOCUMENT LIBRARY
+# --------------------------------------------------
+
+st.divider()
+
+st.subheader("Indexed Documents")
+
+vector_store = get_vector_store()
+indexed_documents = vector_store.list_documents()
+
+if indexed_documents:
+
+    total_documents = len(indexed_documents)
+
+    total_chunks = sum(
+        document["chunk_count"]
+        for document in indexed_documents
+    )
+
+    st.caption(
+        f"{total_documents} document(s) available "
+        "in the persistent vector database."
+    )
+
+    metric_col1, metric_col2 = st.columns(2)
+
+    metric_col1.metric(
+        "Total documents",
+        total_documents
+    )
+
+    metric_col2.metric(
+        "Total indexed chunks",
+        total_chunks
+    )
+
+    for document in indexed_documents:
+
+        with st.container(border=True):
+
+            col1, col2 = st.columns([3, 1])
+
+            with col1:
+
+                st.markdown(
+                    f"**{document['filename']}**"
+                )
+
+                document_id = document.get("document_id")
+
+                if document_id:
+                    st.caption(
+                        f"Document ID: {document_id[:16]}..."
+                    )
+                else:
+                    st.caption(
+                        "Existing document (legacy metadata)"
+                    )
+
+            with col2:
+
+                st.metric(
+                    "Indexed chunks",
+                    document["chunk_count"]
+                )
+
+else:
+
+    st.info(
+        "No documents found in the vector database. "
+        "Upload and index a PDF to get started."
+    )
+
 
 
 # --------------------------------------------------
